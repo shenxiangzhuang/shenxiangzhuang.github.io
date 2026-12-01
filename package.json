@@ -10,7 +10,8 @@
     "build": "NODE_OPTIONS='--disable-warning=DEP0040 --max-old-space-size=8192' astro check && NODE_OPTIONS='--disable-warning=DEP0040 --max-old-space-size=8192' astro build",
     "preview": "NODE_OPTIONS=--disable-warning=DEP0040 astro preview",
     "astro": "astro",
-    "prettier": "prettier --write **/*.{ts,tsx,css,astro} --ignore-path .gitignore --ignore-path .prettierignore"
+    "prettier": "prettier --write **/*.{ts,tsx,css,astro} --ignore-path .gitignore --ignore-path .prettierignore",
+    "test:latex": "node --test scripts/latex-algorithm.test.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.9",
@@ -24,16 +25,18 @@
     "@tailwindcss/vite": "^4.3.2",
     "astro": "^7.3.3",
     "astro-pagefind": "^2.0.1",
+    "hast-util-from-html": "^2.1.0",
     "rehype-citation": "^2.3.2",
     "rehype-expressive-code": "^0.44.0",
     "rehype-external-links": "^3.0.0",
-    "rehype-katex": "^7.0.1",
+    "rehype-mathjax": "^7.1.0",
     "remark-emoji": "^5.0.2",
     "remark-math": "^6.0.0",
     "tailwindcss": "^4.3.2",
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@types/hast": "3.0.4",
     "@types/node": "^26.1.1",
     "prettier": "^3.9.4",
     "prettier-plugin-astro": "^0.14.1",

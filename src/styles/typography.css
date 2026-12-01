@@ -209,30 +209,6 @@
       @apply text-foreground bg-muted rounded-md border px-2 py-1 text-xs font-medium;
     }
 
-    :where(.katex-display):not(:where(.not-prose, .not-prose *)) {
-      @apply text-foreground/80 my-6 overflow-x-auto overflow-y-hidden py-2 tracking-normal;
-      scrollbar-width: none;
-    }
-    :where(.katex-display):not(
-        :where(.not-prose, .not-prose *)
-      )::-webkit-scrollbar {
-      display: none;
-    }
-
-    /* 编号公式在移动端避免重叠：编号跟在公式末尾，随公式一起横向滚动 */
-    @media (max-width: 640px) {
-      :where(.katex-display .katex-html):not(:where(.not-prose, .not-prose *)) {
-        width: fit-content;
-        min-width: 100%;
-      }
-      :where(.katex-display .tag):not(:where(.not-prose, .not-prose *)) {
-        position: static !important;
-        display: inline-block;
-        vertical-align: bottom;
-        padding-left: 1em;
-      }
-    }
-
     /* --- 脚注样式 --- */
 
     /* 行内脚注：带编号的圆形 badge */
@@ -361,5 +337,50 @@
 }
 
 @utility small {
-  @apply text-sm leading-6 [&_code]:text-xs [&_img,video,figure,details,blockquote,.katex-display,.expressive-code]:my-4! [&_li,ol]:mt-0 [&_p]:my-2! [&_ul]:my-0;
+  @apply text-sm leading-6 [&_code]:text-xs [&_img,video,figure,details,blockquote,mjx-container[display=true],.expressive-code]:my-4! [&_li,ol]:mt-0 [&_p]:my-2! [&_ul]:my-0;
+}
+
+/* LaTeX SVGs keep readable type on small screens; scroll within the block. */
+.prose .latex-algorithm {
+  margin-block: 1.5rem;
+  overflow-x: auto;
+}
+
+.prose .latex-algorithm > svg {
+  display: block;
+  max-width: none;
+  max-height: none;
+  height: auto;
+  margin-inline: auto;
+  margin-block: 0;
+}
+
+.prose .latex-algorithm:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+[data-theme='dark'] .prose .latex-algorithm > svg {
+  filter: invert(1);
+}
+
+/* MathJax SVG uses currentColor in both themes. Keep wide equations scrollable. */
+.prose mjx-container[display='true'] {
+  /* MathJax also sets this minimum on the SVG, which scrolls inside. */
+  min-width: 0 !important;
+  display: block;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.5rem;
+  margin-block: 1.5rem;
+}
+
+.prose mjx-container {
+  max-width: 100%;
+  font-size: 1.05em;
+}
+
+.prose mjx-container > svg {
+  display: inline-block;
 }

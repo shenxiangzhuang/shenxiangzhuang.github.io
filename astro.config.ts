@@ -8,7 +8,8 @@ import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark'
 import rehypeCitation from 'rehype-citation'
 import rehypeExpressiveCode from 'rehype-expressive-code'
 import rehypeExternalLinks from 'rehype-external-links'
-import rehypeKatex from 'rehype-katex'
+import rehypeMathjax from 'rehype-mathjax/svg'
+import rehypeLatexAlgorithm from './src/plugins/rehype-latex-algorithm'
 import rehypeShiki from '@shikijs/rehype'
 import remarkEmoji from 'remark-emoji'
 import remarkMath from 'remark-math'
@@ -66,7 +67,8 @@ export default defineConfig({
           },
         ],
         rehypeHeadingIds,
-        rehypeKatex,
+        rehypeLatexAlgorithm,
+        [rehypeMathjax, { svg: { fontCache: 'none' }, tex: { tags: 'ams' } }],
         [
           rehypeExpressiveCode,
           {

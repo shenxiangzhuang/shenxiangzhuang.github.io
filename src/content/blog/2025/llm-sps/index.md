@@ -63,7 +63,33 @@ Draft Model 和 Target Model 具有较高的相似性。在后续的介绍中我
 ## 算法原理
 
 
-![](./images/sps_algo.png)
+```latex-algorithm
+\setcounter{algorithm}{1}
+\begin{algorithm}[H]
+\caption{Speculative Sampling (SpS) with Auto-Regressive Target and Draft Models}
+\begin{algorithmic}
+\STATE Given lookahead $K$ and minimum target sequence length $T$.
+\STATE Given auto-regressive target model $q(\cdot|\cdot)$, and auto-regressive draft model $p(\cdot|\cdot)$, initial prompt sequence $x_0,\ldots,x_t$.
+\STATE Initialise $n \leftarrow t$.
+\WHILE{$n < T$}
+    \FOR{$t = 1 : K$}
+        \STATE Sample draft auto-regressively $\tilde{x}_t \sim p(x|x_1,\ldots,x_n,\tilde{x}_1,\ldots,\tilde{x}_{t-1})$
+    \ENDFOR
+    \STATE In parallel, compute $K+1$ sets of logits from drafts $\tilde{x}_1,\ldots,\tilde{x}_K$: \\
+        $q(x|,x_1,\ldots,x_n), q(x|x_1,\ldots,x_n,\tilde{x}_1),\ldots,q(x|x_1,\ldots,x_n,\tilde{x}_1,\ldots,\tilde{x}_K)$
+    \FOR{$t = 1 : K$}
+        \STATE Sample $r \sim U[0,1]$ from a uniform distribution.
+        \IF{$r < \min\left(1,\frac{q(x|x_1,\ldots,x_{n+t-1})}{p(x|x_1,\ldots,x_{n+t-1})}\right), $}
+            \STATE Set $x_{n+t} \leftarrow \tilde{x}_t$ and $n \leftarrow n+1$.
+        \ELSE
+            \STATE sample $x_{n+t} \sim (q(x|x_1,\ldots,x_{n+t-1}) - p(x|x_1,\ldots,x_{n+t-1}))_+$ and exit for loop.
+        \ENDIF
+    \ENDFOR
+    \STATE If all tokens $x_{n+1},\ldots,x_{n+K}$ are accepted, sample extra token $x_{n+K+1} \sim q(x|,x_1,\ldots,x_n,x_{n+K})$ and set $n \leftarrow n+1$.
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+```
 
 >Given lookahead $K$ and minimum target sequence length $T$.
 
@@ -104,7 +130,13 @@ while n < target_seq_len:
 ```
 
 接下来进入到 while 循环的内部，首先是第一个 for 循环。
-![](./images/draft_lookahead.png)
+```latex-algorithm
+\begin{algorithmic}
+\FOR{$t = 1 : K$}
+    \STATE Sample draft auto-regressively $\tilde{x}_t \sim p(x|,x_1,\ldots,x_n,\tilde{x}_1,\ldots,\tilde{x}_{t-1})$
+\ENDFOR
+\end{algorithmic}
+```
 
 这里的就是对 Draft Model 通过自回归进行采样，共采样$K$个 token.这里的$K$被称为 lookahead 步长，即为前瞻步长，在下面的分析中我们将看到此“前瞻”的具体含义。代码同样也很直观：
 ```python
@@ -115,7 +147,12 @@ for _ in range(self.lookahead):
 ```
 
 之后是同时计算 target model 的$K+1$份 logits(这里具体是用的归一化之后的 logits，也就是概率，后续我均默认其为概率)。
-![](./images/target_forward.png)
+```latex-algorithm
+\begin{algorithmic}
+\STATE In parallel, compute $K+1$ sets of logits from drafts $\tilde{x}_1,\ldots,\tilde{x}_K$: \\
+    $q(x|,x_1,\ldots,x_n), q(x|x_1,\ldots,x_n,\tilde{x}_1),\ldots,q(x|x_1,\ldots,x_n,\tilde{x}_1,\ldots,\tilde{x}_K)$
+\end{algorithmic}
+```
 
 这里其实我们在 target model 进行**一次 Forward**就可以得到全部的需要的$K+1$份概率分布：
 ```python
@@ -123,7 +160,18 @@ target_model_probs = self.target_model.inference(draft_prompt_tokens, config)
 ```
 
 接下来就是推测采样的重头戏了。如果说前面的过程是在做出推测，那么接下来的过程就是在验证这个推测的可靠性，并根据可靠与否做出不同的处理。
-![](./images/reject.png)
+```latex-algorithm
+\begin{algorithmic}
+\FOR{$t = 1 : K$}
+    \STATE Sample $r \sim U[0,1]$ from a uniform distribution.
+    \IF{$r < \min\left(1,\frac{q(x|x_1,\ldots,x_{n+t-1})}{p(x|x_1,\ldots,x_{n+t-1})}\right)$}
+        \STATE Set $x_{n+t} \leftarrow \tilde{x}_t$ and $n \leftarrow n+1$.
+    \ELSE
+        \STATE sample $x_{n+t} \sim (q(x|x_1,\ldots,x_{n+t-1}) - p(x|x_1,\ldots,x_{n+t-1}))_+$ and exit for loop.
+    \ENDIF
+\ENDFOR
+\end{algorithmic}
+```
 
 下面的过程是对 draft model 推理出来的 K 个 token 进行逐一验证，我们以第一个 token 为例进行说明，此时$t=1$，那么这里的判断条件就是如下的形式，
 
@@ -173,7 +221,11 @@ for t in range(self.lookahead):
 
 接下来还有 while 循环内最后一小步。
 
-![](./images/all_accept.png)
+```latex-algorithm
+\begin{algorithmic}
+\STATE If all tokens $x_{n+1},\ldots,x_{n+K}$ are accepted, sample extra token $x_{n+K+1} \sim q(x|,x_1,\ldots,x_n,x_{n+K})$ and set $n \leftarrow n+1$.
+\end{algorithmic}
+```
 
 如果 draft model 推测出来的$K$个 token $x_{n+1}, \cdots, x_{n+K}$全部被采纳，那么继续从 target model 中采样出下一个 token：
 
@@ -195,7 +247,55 @@ if all_accept:
 
 在 [toyllm](https://github.com/ai-glimpse/toyllm)项目中可以找到采用此代码实现生成前言中例子的代码。
 
-![](./images/full_code.png)
+```python
+text_id_list = self.tokenizer.encode(prompt)
+prompt_tokens = torch.tensor(text_id_list).to(self.target_model.device())
+
+target_seq_len = config.max_new_tokens + len(prompt_tokens)
+n = prompt_tokens.size(0)
+while n < target_seq_len:
+    with torch.inference_mode():
+        draft_prompt_tokens = prompt_tokens.clone()
+        for _ in range(self.lookahead):
+            draft_model_probs = self.draft_model.inference(draft_prompt_tokens, config)
+            next_token_id = torch.multinomial(draft_model_probs[-1], num_samples=1)
+            draft_prompt_tokens = torch.cat([draft_prompt_tokens, next_token_id], dim=0)
+
+        draft_generate_tokens = draft_prompt_tokens[-self.lookahead :]
+        draft_model_probs = draft_model_probs[-self.lookahead :, :]
+
+        target_model_probs = self.target_model.inference(draft_prompt_tokens, config)
+        target_model_probs = target_model_probs[-(self.lookahead + 1) :, :]
+
+        all_accept = True
+        for t in range(self.lookahead):
+            r = self.rng.random()
+
+            x = draft_generate_tokens[t]
+            px = draft_model_probs[t, x]
+            qx = target_model_probs[t, x]
+
+            if r < min(1.0, (qx / px).cpu().item()):
+                next_token_id = x.unsqueeze(0)
+                prompt_tokens = torch.cat([prompt_tokens, next_token_id], dim=0)
+                n += 1
+            else:
+                all_accept = False
+                prob_diff = target_model_probs[t] - draft_model_probs[t]
+                prob_diff = torch.clamp(prob_diff, min=0)
+                prob_diff = prob_diff / torch.sum(prob_diff)
+                next_token_id = torch.multinomial(prob_diff, num_samples=1)
+                prompt_tokens = torch.cat((prompt_tokens, next_token_id), dim=0)
+                n += 1
+                break
+
+        if all_accept:
+            next_token_id = torch.multinomial(target_model_probs[-1], num_samples=1)
+            prompt_tokens = torch.cat([prompt_tokens, next_token_id], dim=0)
+            n += 1
+
+generate_text = self.tokenizer.decode(prompt_tokens.tolist())
+```
 
 
 ## 复杂度分析

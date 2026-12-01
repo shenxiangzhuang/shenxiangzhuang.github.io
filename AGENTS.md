@@ -73,6 +73,19 @@ order: 0                       # 可选，同日期子文章排序
 
 每篇文章通常使用 1-2 个标签，优先描述文章主题；不要重新引入 `生活`、`笔记`、`工程`、`教程`、`回忆` 等过泛标签。
 
+## 论文伪代码
+
+论文伪代码直接写入文章的 `latex-algorithm` fenced code block，内容使用 `algorithmic` 语法；完整算法可加 `algorithm` 环境和 `\caption`，需要指定编号时使用 `\setcounter{algorithm}{1}`。截图转录保持原文语言、措辞、符号不变。
+
+`src/plugins/rehype-latex-algorithm.ts` 在代码高亮之前将代码块通过 Tectonic → PDF → Poppler 编译为内联 SVG。无需维护独立 `.tex` / `.svg` 文件；临时目录始终清理，仅有进程内缓存。统一使用 12pt Times 排版、17px 显示字号，完整算法固定宽度，片段使用 `varwidth` 收紧画布。整体居中，小屏横向滚动，深色模式反色。SVG 字形 ID 按文章和出现位置隔离。
+
+本地开发和构建需安装 Tectonic 与 Poppler（`pdftocairo`），也可通过 `TECTONIC`、`PDFTOCAIRO` 环境变量指定路径。首次编译可能下载 TeX 宏包；CI 与部署通过 `.github/actions/setup-latex` 安装工具。编译失败会阻止构建。`pnpm test:latex` 验证编译、字形隔离、内存缓存和临时文件清理。原截图保留用于核对。
+
+## 数学公式渲染
+
+正文行内和块级公式统一通过官方 `rehype-mathjax/svg` 使用 MathJax 3，在开发和构建时生成内联 SVG。仍用 `$...$` 和 `$$...$$` 编写，公式源码保持不变；AMS 环境自动编号。SVG 不使用共享字形 ID，避免父子文章连续阅读时发生引用冲突。无需浏览器加载 MathJax、KaTeX 样式或本地 TeX 编译工具，也不产生独立公式 SVG 文件。伪代码继续使用上面的 LaTeX → SVG 工作流。
+
+
 ## 文献引用
 
 博客文章支持使用 Pandoc 风格的 citation 语法来引用全局 BibTeX 文献库中的条目：
