@@ -197,10 +197,6 @@
       @apply mt-0 mb-6 text-center;
     }
 
-    :where(pre):not(:where(.not-prose, .not-prose *)) {
-      @apply max-h-[min(68vh,1000px)]! overflow-y-auto [&::-webkit-scrollbar-corner]:hidden;
-    }
-
     :where(summary):not(:where(.not-prose, .not-prose *)) {
       @apply [&~*]:small [&~*>*]:first:mt-0! [&~*>*]:last:mb-0!;
     }
