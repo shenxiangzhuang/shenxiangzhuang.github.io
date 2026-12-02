@@ -1,0 +1,21 @@
+name: Setup LaTeX
+description: Install the tools for Markdown algorithm blocks.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/Tectonic
+        key: tectonic-${{ runner.os }}-0.17.0
+    - shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y poppler-utils
+        tools_dir="$RUNNER_TEMP/latex-tools"
+        mkdir -p "$tools_dir"
+        curl --fail --location --retry 3 \
+          'https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz' \
+          -o "$tools_dir/tectonic.tar.gz"
+        echo "1a715688baf591e650c8aeb160ae934e181685eecbb38b317de30b269ac5d606  $tools_dir/tectonic.tar.gz" | sha256sum --check
+        tar -xzf "$tools_dir/tectonic.tar.gz" -C "$tools_dir"
+        echo "$tools_dir" >> "$GITHUB_PATH"

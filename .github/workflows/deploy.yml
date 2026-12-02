@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Setup LaTeX
+        uses: ./.github/actions/setup-latex
+
       - name: Build with Astro
         run: pnpm build
 
