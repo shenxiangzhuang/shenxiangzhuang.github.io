@@ -4,6 +4,7 @@ description: 'LLM Speculative Sampling 论文复现'
 date: 2025-03-08
 tags: ['AI']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

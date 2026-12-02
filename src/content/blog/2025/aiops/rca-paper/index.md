@@ -4,6 +4,7 @@ description: '根因分析相关论文资料整理。'
 date: 2025-01-01
 tags: ['AI', '论文']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 order: 3

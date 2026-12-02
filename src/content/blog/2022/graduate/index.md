@@ -4,6 +4,7 @@ description: '考研那些事...'
 date: 2022-12-12
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

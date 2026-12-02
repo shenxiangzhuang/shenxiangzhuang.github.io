@@ -4,6 +4,7 @@ description: 'Rust ♥️ Python: 推荐一些 Rust 做底层实现的高效 Pyt
 date: 2025-06-25
 tags: ['编程']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

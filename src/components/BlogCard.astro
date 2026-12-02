@@ -9,8 +9,8 @@ import {
 } from '@/lib/data-utils'
 import { getDisplayCoverImage } from '@/lib/post-images'
 import { cn, formatDate } from '@/lib/utils'
-import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
+import CoverImage from './CoverImage.astro'
 import Link from './Link.astro'
 
 interface Props {
@@ -131,11 +131,10 @@ const coverImage = getDisplayCoverImage(entry)
       coverImage && (
         <div class="w-full sm:w-40 sm:shrink-0">
           <div class="border-border/60 bg-muted/20 overflow-hidden rounded-md border">
-            <Image
+            <CoverImage
               src={coverImage}
+              darkSrc={entry.data.imageDark}
               alt={entry.data.title}
-              width={1200}
-              height={630}
               class="aspect-[1200/630] w-full object-cover"
             />
           </div>

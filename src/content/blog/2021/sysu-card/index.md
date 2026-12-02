@@ -4,6 +4,7 @@ description: '如题，仅仅是出于好奇而已。大致分为两个部分，
 date: 2021-02-28
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

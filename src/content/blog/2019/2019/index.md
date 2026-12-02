@@ -4,6 +4,7 @@ description: '去年在小岛上过年的时候，我完全没有想到自己的
 date: 2019-12-30
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

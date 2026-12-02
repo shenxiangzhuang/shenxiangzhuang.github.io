@@ -5,6 +5,7 @@ date: 2026-03-08
 tags: ['AI', '随笔']
 # imageWithText: 'images/yan_sun.jpg'
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

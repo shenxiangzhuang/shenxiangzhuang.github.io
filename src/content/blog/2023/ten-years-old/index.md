@@ -4,6 +4,7 @@ description: '今天是国庆节，我一大早就起了床。我拿起宝剑就
 date: 2023-10-07
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

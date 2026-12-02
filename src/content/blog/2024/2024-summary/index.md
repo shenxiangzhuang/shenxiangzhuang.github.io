@@ -4,6 +4,7 @@ description: '2024 年度总结。'
 date: 2024-12-28
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

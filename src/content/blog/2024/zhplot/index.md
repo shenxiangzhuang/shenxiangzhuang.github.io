@@ -4,6 +4,7 @@ description: '介绍一个简单的做图辅助库，让 matplotlib 显示中文
 date: 2024-12-08
 tags: ['项目', '开源']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

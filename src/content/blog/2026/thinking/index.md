@@ -4,6 +4,7 @@ description: '无所作为，则人生太长；欲有所为，则人生太短？
 date: 2026-03-20
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

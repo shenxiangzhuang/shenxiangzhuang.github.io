@@ -5,6 +5,7 @@ date: 2026-04-11
 tags: ['随笔']
 imageWithText: 'images/cover-literary.webp'
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

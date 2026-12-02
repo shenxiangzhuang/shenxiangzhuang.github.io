@@ -4,6 +4,7 @@ description: '基于 PyTorch 从零实现自然语言处理经典模型的开源
 date: 2025-11-23
 tags: ['项目', 'AI']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

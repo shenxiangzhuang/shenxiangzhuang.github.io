@@ -4,6 +4,7 @@ description: '记录下最近逛开源社区的体会'
 date: 2023-11-01
 tags: ['开源', '随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

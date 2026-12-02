@@ -26,7 +26,7 @@ import {
 import { getDisplayCoverImage } from '@/lib/post-images'
 import { calculateWordCountFromHtml, cn, formatDate } from '@/lib/utils'
 import { buttonVariants } from '@/lib/variants'
-import { Image } from 'astro:assets'
+import CoverImage from '@/components/CoverImage.astro'
 import { render, type CollectionEntry } from 'astro:content'
 
 type Props = {
@@ -176,11 +176,10 @@ const hasToc = tocSections.length > 0
             >
               {coverImage && (
                 <div class="border-border/60 bg-muted/20 mx-auto w-full max-w-3xl overflow-hidden rounded-md border">
-                  <Image
+                  <CoverImage
                     src={coverImage}
+                    darkSrc={entry.data.imageDark}
                     alt={entry.data.title}
-                    width={1200}
-                    height={630}
                     loading={index === 0 ? 'eager' : 'lazy'}
                     class="aspect-[1200/630] w-full object-contain"
                   />

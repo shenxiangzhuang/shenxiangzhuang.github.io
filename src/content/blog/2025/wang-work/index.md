@@ -4,6 +4,7 @@ description: '南方六月的傍晚，天气已经比较热了。终于挺到下
 date: 2025-12-27
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.png'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

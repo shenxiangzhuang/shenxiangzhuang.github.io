@@ -4,6 +4,7 @@ description: '尼采说：凡一切文字，我只爱以血写成的。当然，
 date: 2018-04-01
 tags: ['随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---
