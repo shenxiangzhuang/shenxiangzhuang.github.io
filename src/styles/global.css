@@ -140,7 +140,19 @@
   animation: water-flow 4s ease-in-out infinite;
 }
 
-/* --- Expressive Code: 复制按钮优化 --- */
+/* --- Expressive Code: 与正文融为一体的阅读排版 --- */
+
+/* 全站 tracking-tight 不适用于依赖等宽对齐的代码。 */
+.expressive-code,
+.expressive-code * {
+  letter-spacing: normal;
+}
+
+.prose .expressive-code pre {
+  border-inline: 0;
+}
+
+/* --- 复制按钮 --- */
 
 /* 移动端：复制按钮缩小并降低可见度，点击时才高亮 */
 @media (max-width: 640px) {
@@ -152,7 +164,7 @@
   }
 
   .expressive-code .copy:active,
-  .expressive-code .copy:focus-visible {
+  .expressive-code .copy:focus-within {
     opacity: 1;
   }
 }
@@ -165,7 +177,7 @@
   }
 
   .expressive-code:hover .copy,
-  .expressive-code .copy:focus-visible {
+  .expressive-code .copy:focus-within {
     opacity: 1;
   }
 }

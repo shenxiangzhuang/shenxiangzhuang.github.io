@@ -73,26 +73,61 @@ export default defineConfig({
           rehypeExpressiveCode,
           {
             themes: ['github-light', 'github-dark'],
+            customizeTheme: (theme: ExpressiveCodeTheme) => {
+              const dark = theme.type === 'dark'
+              const ink = dark ? '#d8d5cf' : '#34332f'
+              theme.fg = ink
+              theme.colors['editor.foreground'] = ink
+              theme.settings = [
+                {
+                  scope: ['keyword', 'storage'],
+                  settings: { foreground: ink, fontStyle: 'bold' },
+                },
+                {
+                  scope: ['comment', 'punctuation.definition.comment'],
+                  settings: {
+                    foreground: dark ? '#999b90' : '#72766a',
+                    fontStyle: 'italic',
+                  },
+                },
+                {
+                  scope: ['string'],
+                  settings: { foreground: dark ? '#ceb47f' : '#86652d' },
+                },
+                {
+                  scope: ['entity.name.function', 'entity.name.tag'],
+                  settings: { foreground: dark ? '#db9690' : '#923c36' },
+                },
+                {
+                  scope: ['constant.numeric', 'constant.language'],
+                  settings: { foreground: dark ? '#93b8b4' : '#426e6b' },
+                },
+                {
+                  scope: ['entity.name.type', 'support'],
+                  settings: { foreground: dark ? '#b6a5c4' : '#705a82' },
+                },
+              ]
+            },
             plugins: [pluginCollapsibleSections(), pluginLineNumbers()],
             useDarkModeMediaQuery: false,
             themeCssSelector: (theme: ExpressiveCodeTheme) =>
               `[data-theme="${theme.name.split('-')[1]}"]`,
             defaultProps: {
               wrap: true,
+              frame: 'code',
+              showLineNumbers: false,
               collapseStyle: 'collapsible-auto',
-              overridesByLang: {
-                'ansi,bat,bash,batch,cmd,console,powershell,ps,ps1,psd1,psm1,sh,shell,shellscript,shellsession,text,zsh':
-                  {
-                    showLineNumbers: false,
-                  },
-              },
             },
             styleOverrides: {
-              codeFontSize: '0.75rem',
+              codeFontSize: '0.875rem',
+              codeLineHeight: '1.65',
+              codePaddingBlock: '1.1rem',
+              codePaddingInline: '0.75rem',
+              borderRadius: '0',
+              borderWidth: '1px',
               borderColor: 'var(--border)',
               codeFontFamily: 'var(--font-mono)',
-              codeBackground:
-                'color-mix(in oklab, var(--muted) 25%, transparent)',
+              codeBackground: 'var(--background)',
               frames: {
                 editorActiveTabForeground: 'var(--muted-foreground)',
                 editorActiveTabBackground:
