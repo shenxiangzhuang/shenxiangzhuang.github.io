@@ -53,6 +53,7 @@ date: 2024-01-01               # 必填，YYYY-MM-DD 格式
 tags: ['tag1', 'tag2']         # 可选
 imageWithText: 'images/cover.png'    # 可选，带标题的封面图（用于社交分享 OG image）
 imageWithoutText: 'images/cover.png' # 可选，纯图片封面（用于博客卡片显示）
+imageDark: 'images/cover-literary-dark.webp' # 可选，深色主题下的展示封面
 authors: ['author-id']         # 必填，对应 authors/ 下的文件名
 draft: false                   # 可选，默认 false
 order: 0                       # 可选，同日期子文章排序
@@ -64,6 +65,8 @@ order: 0                       # 可选，同日期子文章排序
 封面使用浅色背景、无标题文字的原创插画，横向构图接近 1200:630。逐篇从正文的独特细节、原理或矛盾确定意象，并选择合适的媒介、构图和配色，避免统一的几何图标模板。优先保留作品的文学艺术气质，不强制转换为 SVG。
 
 封面存放在文章目录下的 `images/`，通过 `imageWithoutText` 引用；新生成的封面通常使用 `cover-literary.webp`，选定的 PNG 原图也可保留。若同时配置 `imageWithText`，应同步确认社交分享使用的封面。正文中的原有图片保留。每篇封面的构思和 imagegen 提示词记录在 `docs/cover-art-direction.json`。
+
+深色封面通过 `imageDark` 引用，与原封面保持主体、构图和媒介质感一致，逐篇调整背景、配色与光照，避免大面积高亮。文件使用 `images/cover-literary-dark.webp`；构思、提示词和源文件记录在 `docs/cover-art-direction.json` 对应条目的 `dark` 中。`CoverImage.astro` 在列表和阅读页按 `data-theme` 切换封面，未配置时沿用原封面；社交分享仍使用原有浅色封面优先级。
 
 ### 标签体系
 

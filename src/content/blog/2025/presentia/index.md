@@ -4,6 +4,7 @@ description: '介绍一个 Presentation 开源模板集合，让 Presentation �
 date: 2025-03-01
 tags: ['项目', '开源']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

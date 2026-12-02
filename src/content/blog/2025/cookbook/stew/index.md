@@ -4,6 +4,7 @@ description: '番茄土豆牛腩等需要长时间炖煮的菜。'
 date: 2025-01-02
 tags: ['菜谱']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 order: 3

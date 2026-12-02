@@ -4,6 +4,7 @@ description: '少一些 AGI 的闲谈，少一些 FOMO 情绪，我们应该务�
 date: 2025-09-06
 tags: ['AI', '随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

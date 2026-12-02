@@ -4,6 +4,7 @@ description: '介绍下 Google Scholar 最近更新的一些好用的新功能�
 date: 2025-11-24
 tags: ['AI']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

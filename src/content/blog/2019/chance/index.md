@@ -4,6 +4,7 @@ description: '读一些书的时候，渐渐发现一些“所谓偶然”的东
 date: 2019-01-19
 tags: ['文学', '随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

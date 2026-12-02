@@ -4,6 +4,7 @@ description: '记录 BERT 论文的复现过程与经验教训。这是我一直
 date: 2025-11-02
 tags: ['AI', '论文']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

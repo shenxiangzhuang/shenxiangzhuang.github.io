@@ -1,0 +1,35 @@
+---
+import { Image } from 'astro:assets'
+import type { ImageMetadata } from 'astro'
+
+interface Props {
+  src: ImageMetadata
+  darkSrc?: ImageMetadata
+  alt: string
+  class?: string
+  loading?: 'eager' | 'lazy'
+}
+
+const { src, darkSrc, alt, class: className, loading = 'lazy' } = Astro.props
+---
+
+<Image
+  src={src}
+  alt={alt}
+  width={1200}
+  height={630}
+  loading={loading}
+  class:list={[className, { 'dark:hidden': darkSrc }]}
+/>
+{
+  darkSrc && (
+    <Image
+      src={darkSrc}
+      alt={alt}
+      width={1200}
+      height={630}
+      loading={loading}
+      class:list={[className, 'hidden dark:block']}
+    />
+  )
+}

@@ -4,6 +4,7 @@ description: '在现在的这个时间节点上，我想我们可以相当肯定
 date: 2026-03-10
 tags: ['AI', '随笔']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---

@@ -15,6 +15,7 @@ const blog = defineCollection({
       order: z.number().optional(),
       imageWithText: image().optional(),
       imageWithoutText: image().optional(),
+      imageDark: image().optional(),
       tags: z.array(z.string()).optional(),
       authors: z.array(reference('authors')),
       draft: z.boolean().optional(),

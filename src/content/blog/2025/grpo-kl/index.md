@@ -4,6 +4,7 @@ description: 'Deepseek GRPO 中的 KL Divergence，forward kl divergence or reve
 date: 2025-02-23
 tags: ['AI']
 imageWithoutText: 'images/cover-literary.webp'
+imageDark: 'images/cover-literary-dark.webp'
 authors: ['mathew']
 draft: false
 ---
