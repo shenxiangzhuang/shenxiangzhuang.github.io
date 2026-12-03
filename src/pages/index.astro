@@ -1,38 +1,119 @@
 ---
 import BlogCard from '@/components/BlogCard.astro'
-import Link from '@/components/Link.astro'
 import PageHead from '@/components/PageHead.astro'
 import { SITE } from '@/consts'
 import Layout from '@/layouts/Layout.astro'
-import { getRecentPosts } from '@/lib/data-utils'
-import { buttonVariants } from '@/lib/variants'
+import { getAllPosts } from '@/lib/data-utils'
 
-const blog = await getRecentPosts(SITE.recentPostCount)
+const blog = await getAllPosts()
+const batchSize = SITE.recentPostCount
+const batches = []
+for (let start = batchSize; start < blog.length; start += batchSize) {
+  batches.push(blog.slice(start, start + batchSize))
+}
 ---
 
 <Layout class="max-w-3xl">
   <PageHead slot="head" title="首页" />
-  <section class="flex min-h-0 grow flex-col gap-y-3">
-    <ul class="flex min-h-0 grow flex-col justify-between">
+  <home-posts class="flex min-h-0 grow flex-col gap-y-3">
+    <ul class="flex flex-col">
       {
-        blog.map((post) => (
+        blog.slice(0, batchSize).map((post) => (
           <li>
             <BlogCard entry={post} compact />
           </li>
         ))
       }
     </ul>
-    <div class="flex justify-center">
-      <Link
-        href="/blog"
-        class={buttonVariants({ variant: 'ghost' }) +
-          ' group text-muted-foreground hover:bg-transparent hover:text-foreground'}
+    {
+      batches.map((batch) => (
+        <template>
+          {batch.map((post) => (
+            <li>
+              <BlogCard entry={post} compact />
+            </li>
+          ))}
+        </template>
+      ))
+    }
+    <p
+      data-status
+      role="status"
+      class="text-muted-foreground py-3 text-center text-xs leading-relaxed whitespace-nowrap data-[complete]:pt-7 data-[complete]:pb-4 sm:text-sm"
+    >
+    </p>
+    <noscript>
+      <a href="/blog" class="text-muted-foreground text-center text-sm"
+        >浏览文章归档</a
       >
-        全部文章 <span
-          class="ml-1.5 transition-transform group-hover:translate-x-1"
-          >&rarr;</span
-        >
-      </Link>
-    </div>
-  </section>
+    </noscript>
+  </home-posts>
 </Layout>
+
+<script>
+  let visibleCount = 0
+
+  class HomePosts extends HTMLElement {
+    observer?: IntersectionObserver
+
+    connectedCallback() {
+      const list = this.querySelector('ul')!
+      const status = this.querySelector<HTMLElement>('[data-status]')!
+      const batches = [...this.querySelectorAll('template')]
+      // Restore the list height before Astro restores the previous scroll position.
+      while (list.children.length < visibleCount && batches.length) {
+        const batch = batches.shift()!
+        list.append(batch.content)
+        batch.remove()
+      }
+      visibleCount = list.children.length
+
+      const finish = () => {
+        status.textContent = '很开心你能看到这里，这几乎是全部的我了。'
+        status.dataset.complete = ''
+        this.observer?.disconnect()
+      }
+
+      if (!batches.length) {
+        finish()
+        return
+      }
+
+      if (!('IntersectionObserver' in window)) {
+        for (const batch of batches) {
+          list.append(batch.content)
+          batch.remove()
+        }
+        finish()
+        return
+      }
+
+      status.textContent = '向下滚动加载更多'
+      this.observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          this.observer!.unobserve(status)
+          const batch = batches.shift()!
+          list.append(batch.content)
+          batch.remove()
+          visibleCount = list.children.length
+          if (!batches.length) {
+            finish()
+          } else {
+            this.observer!.observe(status)
+          }
+        },
+        {
+          rootMargin: `0px 0px ${Math.max(800, window.innerHeight * 1.5)}px 0px`,
+        },
+      )
+      this.observer.observe(status)
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect()
+    }
+  }
+
+  customElements.define('home-posts', HomePosts)
+</script>
