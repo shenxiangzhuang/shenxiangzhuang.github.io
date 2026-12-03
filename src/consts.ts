@@ -16,10 +16,6 @@ export const RSS_FOLLOW_CHALLENGE = {
 
 export const NAV_LINKS: SocialLink[] = [
   {
-    href: '/blog',
-    label: '文章',
-  },
-  {
     href: '/blog/2025/books',
     label: '书单',
   },
