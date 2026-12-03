@@ -17,6 +17,7 @@ pnpm install        # 安装依赖
 pnpm dev            # 启动开发服务器 (localhost:1234)
 pnpm build          # 类型检查并构建项目
 pnpm preview        # 预览构建后的项目
+pnpm test:search    # 构建后验证真实 Pagefind 索引的搜索相关性
 pnpm prettier       # 格式化所有文件
 ```
 
@@ -47,7 +48,12 @@ pnpm prettier       # 格式化所有文件
 
 ## 搜索说明
 
-- 搜索使用 Pagefind，索引语言为 `zh`。`NavSearch.astro` 和 `search.astro` 初始化 Pagefind 搜索实例时会短暂将 `<html lang>` 设为 `en`，这是为了绕开 Pagefind/浏览器 CJK 查询分词把“无双”等短词拆开的行为；该处理只影响查询解析，索引仍是中文 Pagefind 索引。
+- 桌面和手机统一使用 Pagefind 官方 Component UI 搜索弹窗，入口在 `NavSearch.astro`，弹窗和 Astro 页面切换适配在 `SearchModal.astro`。支持 ⌘K / Ctrl+K；手机入口仅显示图标。`src/styles/search.css` 将官方 CSS 变量映射到站点主题，随 `data-theme` 切换。搜索结果按文章分组，以细分隔线区分文章；章节使用缩进、左侧细线和较小字号，不使用独立卡片边框或装饰图标，保留键盘焦点提示与至少 44px 的章节点击区域。
+- `/search?q=关键词` 保留为兼容入口，进入后自动打开同一弹窗并搜索；结果由官方组件按需加载，不再截断为 6 / 12 条。
+- 索引语言为 `zh`，仅索引 Layout 中启用 `pagefind` 的页面。`public/search/pagefind.js` 是官方 API 的薄适配层：创建实例时短暂将 `<html lang>` 设为 `en`，避免中文短词（如“无双”）被拆开；索引和界面语言仍为中文。
+- `public/search/relevance.js` 对 Pagefind 候选结果做完整词校验，避免不存在词退回较短前缀：连续中文作为一个词组，中英文交界、空格和标点分开，所有词都须出现在标题或正文中；标题包含全部查询词的结果优先，其余保留 Pagefind 排序。英文忽略大小写。候选正文使用 Pagefind 片段缓存，结果计数在过滤后计算。
+- `pnpm build && pnpm test:search` （CI 同样执行）使用构建后的真实索引验证中文短词、长词、中英混合、不存在词、英文和空查询。
+- Component UI 固定为 1.6.0，使用其输入法按键保护和组件卸载清理；额外拦截组合输入期间的中间 input 事件，同时阻止选字前尚在防抖等待的查询读取未确认拼音，选字结束后交给官方组件搜索。搜索结果链接使用 Astro 的站内导航，切页前关闭弹窗。
 
 ## 博客文章 Frontmatter
 

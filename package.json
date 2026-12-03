@@ -11,6 +11,7 @@
     "preview": "NODE_OPTIONS=--disable-warning=DEP0040 astro preview",
     "astro": "astro",
     "prettier": "prettier --write **/*.{ts,tsx,css,astro} --ignore-path .gitignore --ignore-path .prettierignore",
+    "test:search": "node --test scripts/search.test.mjs",
     "test:latex": "node --test scripts/latex-algorithm.test.mjs"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@astrojs/sitemap": "^3.7.3",
     "@expressive-code/plugin-collapsible-sections": "^0.44.0",
     "@expressive-code/plugin-line-numbers": "^0.44.0",
+    "@pagefind/component-ui": "1.6.0",
     "@shikijs/rehype": "^4.3.1",
     "@tailwindcss/vite": "^4.3.2",
     "astro": "^7.3.3",

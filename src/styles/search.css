@@ -1,0 +1,109 @@
+:root[data-theme] {
+  --pf-font: var(--font-sans);
+  --pf-text: var(--foreground);
+  --pf-text-secondary: var(--muted-foreground);
+  --pf-text-muted: var(--muted-foreground);
+  --pf-background: var(--background);
+  --pf-border: var(--border);
+  --pf-border-focus: var(--ring);
+  --pf-outline-focus: var(--ring);
+  --pf-skeleton: var(--muted);
+  --pf-skeleton-shine: var(--background);
+  --pf-hover: var(--muted);
+  --pf-mark: var(--foreground);
+  --pf-input-height: 32px;
+  --pf-modal-max-width: 640px;
+  --pf-result-title-font-size: 16px;
+  --pf-result-excerpt-font-size: 14px;
+}
+
+/* Match the compact header while retaining the official trigger and shortcut. */
+pagefind-modal-trigger {
+  display: inline-flex;
+}
+
+pagefind-modal-trigger .pf-trigger-btn {
+  padding-inline: 10px !important;
+}
+
+@media (width < 640px) {
+  pagefind-modal-trigger .pf-trigger-btn {
+    width: 32px !important;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  pagefind-modal-trigger .pf-trigger-text,
+  pagefind-modal-trigger .pf-trigger-shortcut {
+    display: none !important;
+  }
+}
+
+/* Pagefind uses ID-level specificity; keep these overrides scoped to our modal. */
+pagefind-modal .pf-result {
+  gap: 4px !important;
+}
+
+pagefind-modal .pf-result + .pf-result {
+  margin-top: 8px !important;
+  padding-top: 12px !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+pagefind-modal .pf-result-card,
+pagefind-modal .pf-heading-chip {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  transition: background-color 0.15s !important;
+}
+
+pagefind-modal .pf-result-card {
+  padding: 8px !important;
+}
+
+pagefind-modal .pf-result-excerpt {
+  font-size: 13px !important;
+}
+
+pagefind-modal .pf-heading-chips {
+  margin: 0 8px 4px 16px !important;
+  padding-inline-start: 12px !important;
+  border-inline-start: 1px solid var(--border) !important;
+  gap: 2px !important;
+}
+
+pagefind-modal .pf-heading-chip {
+  min-height: 44px !important;
+  padding: 8px !important;
+  gap: 4px !important;
+}
+
+pagefind-modal .pf-heading-link {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+}
+
+pagefind-modal .pf-heading-link::before {
+  content: none !important;
+}
+
+pagefind-modal .pf-heading-excerpt {
+  line-height: 1.5 !important;
+}
+
+pagefind-modal .pf-result-card:has(.pf-result-link:focus-visible),
+pagefind-modal .pf-heading-chip:has(.pf-heading-link:focus-visible) {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: -2px !important;
+  background: var(--muted) !important;
+}
+
+@media (hover: hover) {
+  pagefind-modal .pf-result-card:hover,
+  pagefind-modal .pf-heading-chip:hover {
+    background: var(--muted) !important;
+  }
+}

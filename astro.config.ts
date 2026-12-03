@@ -30,6 +30,7 @@ export default defineConfig({
     pagefind({
       indexConfig: {
         forceLanguage: 'zh',
+        rootSelector: 'body:not([data-pagefind-ignore])',
       },
     }),
   ],

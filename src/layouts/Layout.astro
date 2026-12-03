@@ -4,6 +4,7 @@ import '@/styles/typography.css'
 
 import Footer from '@/components/Footer.astro'
 import Head from '@/components/Head.astro'
+import SearchModal from '@/components/SearchModal.astro'
 import Header from '@/components/Header.astro'
 import { SITE } from '@/consts'
 import { cn } from '@/lib/utils'
@@ -40,5 +41,6 @@ const { class: className, pagefind = false } = Astro.props
       <slot />
     </main>
     <Footer />
+    <SearchModal />
   </body>
 </html>
