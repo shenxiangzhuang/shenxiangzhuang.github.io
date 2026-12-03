@@ -1,0 +1,78 @@
+<pagefind-config bundle-path="/search/" lang="zh-CN"></pagefind-config>
+<pagefind-modal data-pagefind-ignore>
+  <pagefind-modal-header>
+    <pagefind-input debounce="120" placeholder="搜索文章"></pagefind-input>
+  </pagefind-modal-header>
+  <pagefind-modal-body>
+    <pagefind-summary></pagefind-summary>
+    <pagefind-results></pagefind-results>
+  </pagefind-modal-body>
+  <pagefind-modal-footer>
+    <pagefind-keyboard-hints></pagefind-keyboard-hints>
+  </pagefind-modal-footer>
+</pagefind-modal>
+
+<script>
+  import {
+    getInstanceManager,
+    type PagefindModal,
+  } from '@pagefind/component-ui'
+
+  const instance = getInstanceManager().getInstance()
+  const triggerSearch = instance.triggerSearch.bind(instance)
+  let composing = false
+
+  // A debounce started before composition can otherwise search uncommitted pinyin.
+  instance.triggerSearch = (term) => {
+    if (!composing) triggerSearch(term)
+  }
+  document.addEventListener('compositionstart', (event) => {
+    if (
+      event.target instanceof HTMLInputElement &&
+      event.target.closest('pagefind-input')
+    ) {
+      composing = true
+    }
+  })
+
+  // The official component handles IME keys; defer intermediate composition input too.
+  document.addEventListener(
+    'input',
+    (event) => {
+      if (
+        event instanceof InputEvent &&
+        event.isComposing &&
+        event.target instanceof HTMLInputElement &&
+        event.target.closest('pagefind-input')
+      ) {
+        event.stopImmediatePropagation()
+      }
+    },
+    true,
+  )
+  document.addEventListener('compositionend', (event) => {
+    if (
+      event.target instanceof HTMLInputElement &&
+      event.target.closest('pagefind-input')
+    ) {
+      composing = false
+      event.target.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    }
+  })
+
+  const getModal = () => document.querySelector<PagefindModal>('pagefind-modal')
+
+  // Close before Astro swaps the DOM so the dialog releases focus and the top layer.
+  document.addEventListener('astro:before-swap', () => {
+    composing = false
+    getModal()?.close()
+  })
+
+  const restoreSearchLink = () => {
+    if (window.location.pathname.replace(/\/$/, '') !== '/search') return
+    const query = new URLSearchParams(window.location.search).get('q') ?? ''
+    getInstanceManager().getInstance().triggerSearch(query)
+    getModal()?.open()
+  }
+  document.addEventListener('astro:page-load', restoreSearchLink)
+</script>

@@ -32,3 +32,6 @@ jobs:
 
       - name: Build with Astro
         run: pnpm build
+
+      - name: Test search relevance
+        run: pnpm test:search
