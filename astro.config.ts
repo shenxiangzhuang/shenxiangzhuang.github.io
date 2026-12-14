@@ -73,46 +73,11 @@ export default defineConfig({
         [
           rehypeExpressiveCode,
           {
-            themes: ['github-light', 'github-dark'],
-            customizeTheme: (theme: ExpressiveCodeTheme) => {
-              const dark = theme.type === 'dark'
-              const ink = dark ? '#d8d5cf' : '#34332f'
-              theme.fg = ink
-              theme.colors['editor.foreground'] = ink
-              theme.settings = [
-                {
-                  scope: ['keyword', 'storage'],
-                  settings: { foreground: ink, fontStyle: 'bold' },
-                },
-                {
-                  scope: ['comment', 'punctuation.definition.comment'],
-                  settings: {
-                    foreground: dark ? '#999b90' : '#72766a',
-                    fontStyle: 'italic',
-                  },
-                },
-                {
-                  scope: ['string'],
-                  settings: { foreground: dark ? '#ceb47f' : '#86652d' },
-                },
-                {
-                  scope: ['entity.name.function', 'entity.name.tag'],
-                  settings: { foreground: dark ? '#db9690' : '#923c36' },
-                },
-                {
-                  scope: ['constant.numeric', 'constant.language'],
-                  settings: { foreground: dark ? '#93b8b4' : '#426e6b' },
-                },
-                {
-                  scope: ['entity.name.type', 'support'],
-                  settings: { foreground: dark ? '#b6a5c4' : '#705a82' },
-                },
-              ]
-            },
+            themes: ['gruvbox-light-medium', 'gruvbox-dark-medium'],
             plugins: [pluginCollapsibleSections(), pluginLineNumbers()],
             useDarkModeMediaQuery: false,
             themeCssSelector: (theme: ExpressiveCodeTheme) =>
-              `[data-theme="${theme.name.split('-')[1]}"]`,
+              `[data-theme="${theme.type}"]`,
             defaultProps: {
               wrap: true,
               frame: 'code',
