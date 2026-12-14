@@ -90,7 +90,7 @@ order: 0                       # 可选，同日期子文章排序
 
 ## 代码展示
 
-代码块在 `astro.config.ts` 中统一配置 Expressive Code：使用适配浅色/深色的暖色语法配色、14px 等宽字体、1.65 行高，默认隐藏行号与终端窗口装饰，保留文件名标题、复制、折叠和自动换行。需要行号的代码块可显式添加 `showLineNumbers`。`src/styles/global.css` 设置上下细分隔线并重置代码字距；行内代码仍使用 Shiki 的 GitHub 主题。
+代码块在 `astro.config.ts` 中统一配置 Expressive Code：使用Shiki 内置的 `gruvbox-light-medium` 和 `gruvbox-dark-medium` 主题、14px 等宽字体、1.65 行高，默认隐藏行号与终端窗口装饰，保留文件名标题、复制、折叠和自动换行。需要行号的代码块可显式添加 `showLineNumbers`。`src/styles/global.css` 设置上下细分隔线并重置代码字距；行内代码仍使用 Shiki 的 GitHub 主题。
 
 代码块默认不限制高度，长代码随文章完整展开，不产生内部纵向滚动。完整实现、日志或长输出可按需显式配置折叠。
 
