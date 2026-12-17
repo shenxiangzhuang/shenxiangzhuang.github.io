@@ -1,0 +1,283 @@
+---
+import '@/styles/dappled-light.css'
+
+// 确定性分布的雪粒：集中在右上月光区与页面留白；通过径向渐变柔和度替代 runtime blur，保证 60/120fps 顺滑
+const SNOWFLAKES = [
+  {
+    x: '96%',
+    size: '4.2px',
+    alpha: 0.56,
+    soft: '42%',
+    duration: '17s',
+    delay: '-4s',
+    drift: '-11vw',
+    sway: '12px',
+  },
+  {
+    x: '91%',
+    size: '2.2px',
+    alpha: 0.44,
+    soft: '68%',
+    duration: '23s',
+    delay: '-11s',
+    drift: '-8vw',
+    sway: '9px',
+  },
+  {
+    x: '87%',
+    size: '5.2px',
+    alpha: 0.36,
+    soft: '28%',
+    duration: '15s',
+    delay: '-7s',
+    drift: '-13vw',
+    sway: '15px',
+  },
+  {
+    x: '83%',
+    size: '1.9px',
+    alpha: 0.52,
+    soft: '72%',
+    duration: '26s',
+    delay: '-19s',
+    drift: '-7vw',
+    sway: '8px',
+  },
+  {
+    x: '78%',
+    size: '3.2px',
+    alpha: 0.48,
+    soft: '48%',
+    duration: '20s',
+    delay: '-2s',
+    drift: '-10vw',
+    sway: '11px',
+  },
+  {
+    x: '74%',
+    size: '1.7px',
+    alpha: 0.36,
+    soft: '72%',
+    duration: '29s',
+    delay: '-15s',
+    drift: '-6vw',
+    sway: '7px',
+  },
+  {
+    x: '69%',
+    size: '4.4px',
+    alpha: 0.34,
+    soft: '34%',
+    duration: '18s',
+    delay: '-9s',
+    drift: '-12vw',
+    sway: '13px',
+  },
+  {
+    x: '64%',
+    size: '2.2px',
+    alpha: 0.4,
+    soft: '68%',
+    duration: '24s',
+    delay: '-21s',
+    drift: '-9vw',
+    sway: '10px',
+  },
+  {
+    x: '58%',
+    size: '1.8px',
+    alpha: 0.32,
+    soft: '72%',
+    duration: '27s',
+    delay: '-6s',
+    drift: '-8vw',
+    sway: '8px',
+  },
+  {
+    x: '52%',
+    size: '3.0px',
+    alpha: 0.26,
+    soft: '45%',
+    duration: '21s',
+    delay: '-14s',
+    drift: '-10vw',
+    sway: '11px',
+  },
+  {
+    x: '45%',
+    size: '1.8px',
+    alpha: 0.22,
+    soft: '70%',
+    duration: '25s',
+    delay: '-3s',
+    drift: '-7vw',
+    sway: '9px',
+  },
+  {
+    x: '37%',
+    size: '4.0px',
+    alpha: 0.18,
+    soft: '32%',
+    duration: '19s',
+    delay: '-12s',
+    drift: '-11vw',
+    sway: '12px',
+  },
+  {
+    x: '29%',
+    size: '1.7px',
+    alpha: 0.18,
+    soft: '72%',
+    duration: '28s',
+    delay: '-18s',
+    drift: '-6vw',
+    sway: '7px',
+  },
+  {
+    x: '20%',
+    size: '2.6px',
+    alpha: 0.22,
+    soft: '52%',
+    duration: '22s',
+    delay: '-8s',
+    drift: '-9vw',
+    sway: '10px',
+  },
+  {
+    x: '12%',
+    size: '4.0px',
+    alpha: 0.2,
+    soft: '35%',
+    duration: '18s',
+    delay: '-16s',
+    drift: '-10vw',
+    sway: '12px',
+  },
+  {
+    x: '6%',
+    size: '1.9px',
+    alpha: 0.24,
+    soft: '70%',
+    duration: '24s',
+    delay: '-5s',
+    drift: '-7vw',
+    sway: '8px',
+  },
+  // 第二批细雪，丰富右上明月下的层次感
+  {
+    x: '94%',
+    size: '1.8px',
+    alpha: 0.48,
+    soft: '72%',
+    duration: '28s',
+    delay: '-20s',
+    drift: '-7vw',
+    sway: '8px',
+  },
+  {
+    x: '89%',
+    size: '2.8px',
+    alpha: 0.54,
+    soft: '55%',
+    duration: '19s',
+    delay: '-13s',
+    drift: '-10vw',
+    sway: '11px',
+  },
+  {
+    x: '85%',
+    size: '2.2px',
+    alpha: 0.46,
+    soft: '68%',
+    duration: '22s',
+    delay: '-1s',
+    drift: '-9vw',
+    sway: '9px',
+  },
+  {
+    x: '80%',
+    size: '5.0px',
+    alpha: 0.3,
+    soft: '26%',
+    duration: '16s',
+    delay: '-10s',
+    drift: '-13vw',
+    sway: '14px',
+  },
+  {
+    x: '72%',
+    size: '2.5px',
+    alpha: 0.44,
+    soft: '58%',
+    duration: '21s',
+    delay: '-17s',
+    drift: '-9vw',
+    sway: '10px',
+  },
+  {
+    x: '61%',
+    size: '2.0px',
+    alpha: 0.3,
+    soft: '68%',
+    duration: '26s',
+    delay: '-23s',
+    drift: '-8vw',
+    sway: '9px',
+  },
+  {
+    x: '49%',
+    size: '1.7px',
+    alpha: 0.22,
+    soft: '72%',
+    duration: '30s',
+    delay: '-11s',
+    drift: '-6vw',
+    sway: '7px',
+  },
+  {
+    x: '16%',
+    size: '2.2px',
+    alpha: 0.22,
+    soft: '62%',
+    duration: '25s',
+    delay: '-22s',
+    drift: '-8vw',
+    sway: '9px',
+  },
+] as const
+---
+
+<div
+  class="dappled-light"
+  aria-hidden="true"
+  data-pagefind-ignore
+  transition:persist="dappled-light"
+>
+  <div class="dappled-scene dappled-scene-light">
+    <div class="dappled-sun-wash"></div>
+    <div class="dappled-canopy dappled-canopy-far"></div>
+    <div class="dappled-canopy dappled-canopy-near"></div>
+    <div class="dappled-canopy dappled-canopy-echo"></div>
+    <div class="dappled-sun-motes"></div>
+    <div class="dappled-reading-veil"></div>
+  </div>
+
+  <div class="dappled-scene dappled-scene-dark">
+    <div class="dappled-moon-wash"></div>
+    <div class="dappled-moon-orb"></div>
+    <div class="dappled-branches dappled-branches-cast"></div>
+    <div class="dappled-branches dappled-branches-far"></div>
+    <div class="dappled-branches dappled-branches-near"></div>
+    <div class="dappled-branches dappled-branches-echo"></div>
+    <div class="dappled-snow">
+      {
+        SNOWFLAKES.map((flake) => (
+          <span
+            class="dappled-snowflake"
+            style={`--x:${flake.x};--size:${flake.size};--alpha:${flake.alpha};--soft:${flake.soft};--duration:${flake.duration};--delay:${flake.delay};--drift:${flake.drift};--sway:${flake.sway};`}
+          />
+        ))
+      }
+    </div>
+  </div>
+</div>

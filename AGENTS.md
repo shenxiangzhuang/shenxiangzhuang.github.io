@@ -39,6 +39,12 @@ pnpm prettier       # 格式化所有文件
 
 - 顶部保留书单、标签，提供 RSS、GitHub、LinkedIn 图标入口；首页承担文章列表入口，不再显示“文章”导航。窄屏隐藏站点名称、使用搜索图标，保留社交入口与主题切换。社交地址复用 `SOCIAL_LINKS`。页尾仅保留居中的版权文字，不再重复展示社交图标。
 
+## 环境光影特效
+
+- 全局背景由 `src/components/DappledLight.astro` 和 `src/styles/dappled-light.css` 提供，挂载在 `Layout.astro` 并启用 `transition:persist="dappled-light"`，仅渲染当前 `data-theme` 对应的场景；响应 `prefers-reduced-motion: reduce` 与打印隐藏。
+- 浅色模式为午后柔焦树影斑驳，使用 `public/static/ambient/canopy-light-{near,far}.webp`，并通过静态阅读保护层（`.dappled-reading-veil`）保持居中 `max-w-3xl` 正文区清晰；深色模式为雪夜明月枯枝投影与轻雪飘落，使用 `public/static/ambient/branches-dark-{near,far,cast}.webp`。
+- 所有光影与景深柔焦均预先烘焙进透明 WebP，运行时仅做纯 GPU `transform` 的阵风摆动，避免每帧重算大面积 `filter: blur()` 导致掉帧。
+
 ## 路由行为
 
 - `/` 首批展示 5 篇父文章（`SITE.recentPostCount`），距离底部约 1.5 屏（至少 800px）时按同样数量追加；后续卡片存于 HTML template，插入列表后懒加载封面。列表使用固定间距，避免追加时改变已有文章的位置；站内返回首页时恢复已展开的列表，供路由恢复滚动位置；无 JavaScript 时提供文章归档入口。
