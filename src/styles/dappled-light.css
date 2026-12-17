@@ -34,7 +34,7 @@
 }
 
 /* ==========================================================================
-   LIGHT MODE — 午后日光与真实柔焦树影 (Sunlit Optical Canopy)
+   LIGHT MODE — 午后晴朗日漫风树影 (Sunlit Komorebi Canopy)
    ========================================================================== */
 
 .dappled-sun-wash {
@@ -43,15 +43,15 @@
   background:
     radial-gradient(
       ellipse 56% 56% at 96% 4%,
-      oklch(0.968 0.032 86 / 0.62) 0%,
-      oklch(0.98 0.018 84 / 0.28) 38%,
-      transparent 74%
+      oklch(0.98 0.028 92 / 0.72) 0%,
+      oklch(0.988 0.016 90 / 0.34) 40%,
+      transparent 76%
     ),
     linear-gradient(
       126deg,
-      transparent 48%,
-      oklch(0.976 0.026 88 / 0.24) 70%,
-      oklch(0.968 0.032 84 / 0.16) 86%,
+      transparent 46%,
+      oklch(0.984 0.022 92 / 0.28) 68%,
+      oklch(0.978 0.028 90 / 0.18) 86%,
       transparent 100%
     );
 }
@@ -68,24 +68,24 @@
   backface-visibility: hidden;
 }
 
-/* 远景柔焦叶影：比近景早 0.35s 受风，模拟阵风由远及近掠过树冠 */
+/* 远景柔焦蓝灰叶影：比近景早 0.35s 受风，模拟阵风由远及近掠过树冠 */
 .dappled-canopy-far {
   top: -6%;
   right: -6%;
   width: clamp(460px, 64vw, 1020px);
   background-image: url('/static/ambient/canopy-light-far.webp');
-  opacity: 0.09;
+  opacity: 0.16;
   transform-origin: 96% 4%;
   animation: gust-canopy-far 12s ease-in-out -0.35s infinite;
 }
 
-/* 近景光学半影叶影：真实午后日光投影质感 */
+/* 近景晴朗日漫蓝灰叶影：冷调天光阴影配暖白日光 */
 .dappled-canopy-near {
-  top: -3%;
-  right: -3%;
+  top: -2%;
+  right: -2%;
   width: clamp(390px, 54vw, 880px);
   background-image: url('/static/ambient/canopy-light-near.webp');
-  opacity: 0.145;
+  opacity: 0.38;
   transform-origin: 94% 5%;
   animation: gust-canopy-near 12s ease-in-out 0s infinite;
 }
@@ -98,7 +98,7 @@
   left: -14%;
   width: clamp(380px, 32vw, 500px);
   background-image: url('/static/ambient/canopy-light-far.webp');
-  opacity: 0.055;
+  opacity: 0.09;
   transform-origin: 8% 6%;
   animation: gust-canopy-echo 12s ease-in-out 0.45s infinite;
 }
@@ -172,11 +172,11 @@
 /* 窄屏无宽侧栏时，将浅色树影轻柔收束在右上角，确保正文区零干扰 */
 @media (max-width: 1023px) {
   .dappled-canopy-far {
-    opacity: 0.055;
+    opacity: 0.1;
   }
 
   .dappled-canopy-near {
-    opacity: 0.085;
+    opacity: 0.22;
   }
 
   .dappled-reading-veil {
