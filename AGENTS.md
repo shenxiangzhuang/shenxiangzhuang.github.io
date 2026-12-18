@@ -39,6 +39,13 @@ pnpm prettier       # 格式化所有文件
 
 - 顶部保留书单、标签，提供 RSS、GitHub、LinkedIn 图标入口；首页承担文章列表入口，不再显示“文章”导航。窄屏隐藏站点名称、使用搜索图标，保留社交入口与主题切换。社交地址复用 `SOCIAL_LINKS`。页尾仅保留居中的版权文字，不再重复展示社交图标。
 
+## 环境光影特效
+
+- 由 `src/components/DappledLight.astro`、`src/styles/dappled-light.css` 和 `src/lib/dappled-canopy.ts` 提供，挂载在 `Layout.astro` 并拆分为底层环境光（`.dappled-light`，`z-0`，`transition:persist="dappled-light"`）与前景投影层（`.dappled-cast`，`z-55`，`pointer-events: none`，`transition:persist="dappled-cast"`，位于预览弹窗 `z-60` 与搜索弹窗之下），使近景影自然落过封面与顶栏右上角而无硬切边；仅渲染当前 `data-theme` 对应的场景，响应 `prefers-reduced-motion: reduce`、后台标签页休眠与打印隐藏。
+- 顶栏 `.site-header::before` 使用底部与宽屏两侧羽化的磨砂层替代全宽硬边背景，避免在顶部截断树影与枯枝。
+- 浅色模式为日漫晴朗蓝灰午后树影：远景使用预烘焙的 `public/static/ambient/canopy-light-far.webp` 并配静态阅读保护层（`.dappled-reading-veil`）；近景由 Canvas 2D 引擎（`dappled-canopy.ts`，双离屏缓冲融合重叠叶影，前景 `mix-blend-mode: multiply`）驱动每片叶子独立弹簧-阻尼拍动与局部微风团，主枝仅在偶发阵风波前掠过时小幅轻摆，前景层在居中 `max-w-3xl` 边界内柔和淡出以保护正文阅读。
+- 深色模式为雪夜明月枯枝投影与轻雪飘落，使用预烘焙柔焦的 `public/static/ambient/branches-dark-{near,far,cast}.webp`；枯枝平时静止，仅在偶发泊松间隔冬风时通过 Web Animations API 做纯 GPU `transform` 小幅慢摆，落雪用径向渐变柔和度替代运行时 `filter: blur()`。
+
 ## 路由行为
 
 - `/` 首批展示 5 篇父文章（`SITE.recentPostCount`），距离底部约 1.5 屏（至少 800px）时按同样数量追加；后续卡片存于 HTML template，插入列表后懒加载封面。列表使用固定间距，避免追加时改变已有文章的位置；站内返回首页时恢复已展开的列表，供路由恢复滚动位置；无 JavaScript 时提供文章归档入口。

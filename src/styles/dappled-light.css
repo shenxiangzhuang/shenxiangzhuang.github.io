@@ -1,0 +1,560 @@
+/* --- Ambient Dappled Light: 日间树影斑驳 / 雪夜明月枯枝 --- */
+/* 所有动态图层均采用预先烘焙柔焦与色相的透明 WebP，运行时仅做纯 GPU transform，避免每帧重算滤镜导致卡顿。 */
+
+.dappled-light {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+/* 顶栏柔化磨砂背景：替代硬边全宽 bg-background/50 backdrop-blur-sm，
+   在底部与宽屏两侧柔和羽化，避免把树影与枯枝在顶部切出一条生硬横线。 */
+.site-header {
+  isolation: isolate;
+}
+
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -14px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    oklch(from var(--background) l c h / 0.88) 0%,
+    oklch(from var(--background) l c h / 0.62) 60%,
+    transparent 100%
+  );
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 58%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 58%,
+    transparent 100%
+  );
+}
+
+/* 宽屏仅在居中 max-w-3xl 内容区上方保留柔化磨砂，左右留白（树影与明月区）保持完全通透 */
+@media (min-width: 1024px) {
+  .site-header::before {
+    -webkit-mask-image:
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 1) 58%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0%,
+        transparent max(0px, calc(50% - 480px)),
+        rgba(0, 0, 0, 1) max(0px, calc(50% - 384px)),
+        rgba(0, 0, 0, 1) min(100%, calc(50% + 360px)),
+        transparent min(100%, calc(50% + 460px)),
+        transparent 100%
+      );
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 1) 58%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0%,
+        transparent max(0px, calc(50% - 480px)),
+        rgba(0, 0, 0, 1) max(0px, calc(50% - 384px)),
+        rgba(0, 0, 0, 1) min(100%, calc(50% + 360px)),
+        transparent min(100%, calc(50% + 460px)),
+        transparent 100%
+      );
+    mask-composite: intersect;
+  }
+}
+
+/* 前景投影层：落在正文、封面与顶栏之上（z-55）、预览弹窗（z-60）与搜索弹窗之下，
+   让树影与枯枝从视口最顶端自然垂落无断层；pointer-events: none 不影响导航点击。
+   浅色模式使用 multiply 让蓝灰叶影自然叠印在纸本插画与白底上；深色模式保持 normal。 */
+.dappled-cast {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  mix-blend-mode: multiply;
+}
+
+[data-theme='dark'] .dappled-cast {
+  mix-blend-mode: normal;
+}
+
+/* 右侧留白 100% 保持原浓度；越过居中 max-w-3xl (768px) 右边界后柔和淡入封面右上角，避免生硬切边并保护主体阅读区 */
+.dappled-cast-light {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.62) max(0px, calc(50% - 335px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 245px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 155px))
+  );
+  mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.62) max(0px, calc(50% - 335px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 245px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 155px))
+  );
+}
+
+.dappled-cast-dark {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.56) max(0px, calc(50% - 310px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 190px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 80px))
+  );
+  mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.56) max(0px, calc(50% - 310px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 190px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 80px))
+  );
+}
+
+.dappled-scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* 仅挂载当前主题场景，非当前主题不占 GPU 图层与网络带宽 */
+.dappled-scene-light {
+  display: block;
+}
+
+.dappled-scene-dark {
+  display: none;
+}
+
+[data-theme='dark'] .dappled-scene-light {
+  display: none;
+}
+
+[data-theme='dark'] .dappled-scene-dark {
+  display: block;
+}
+
+/* ==========================================================================
+   LIGHT MODE — 午后晴朗日漫风树影 (Sunlit Komorebi Canopy)
+   ========================================================================== */
+
+.dappled-sun-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 56% 56% at 96% 4%,
+      oklch(0.98 0.028 92 / 0.72) 0%,
+      oklch(0.988 0.016 90 / 0.34) 40%,
+      transparent 76%
+    ),
+    linear-gradient(
+      126deg,
+      transparent 46%,
+      oklch(0.984 0.022 92 / 0.28) 68%,
+      oklch(0.978 0.028 90 / 0.18) 86%,
+      transparent 100%
+    );
+}
+
+.dappled-canopy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  aspect-ratio: 4 / 3;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: top right;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* 远景柔焦蓝灰叶影：比近景早 0.35s 受风，模拟阵风由远及近掠过树冠 */
+.dappled-canopy-far {
+  top: -5%;
+  right: -5%;
+  width: clamp(400px, 55vw, 860px);
+  background-image: url('/static/ambient/canopy-light-far.webp');
+  opacity: 0.16;
+  transform-origin: 96% 4%;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
+}
+
+/* 近景日漫蓝灰独立叶片画布（Canvas 2D，每片叶子独立拍动、主枝仅偶发轻摇） */
+.dappled-canopy-canvas {
+  top: -2%;
+  right: -2%;
+  width: clamp(360px, 48vw, 760px);
+  display: block;
+  opacity: 0.92;
+  transform-origin: 94% 5%;
+  transform: translate3d(0, 0, 0);
+}
+
+/* 宽屏左侧极淡的远景回声，风波滞后半拍轻拂 */
+.dappled-canopy-echo {
+  display: none;
+  top: -10%;
+  right: auto;
+  left: -14%;
+  width: clamp(380px, 32vw, 500px);
+  background-image: url('/static/ambient/canopy-light-far.webp');
+  opacity: 0.09;
+  transform-origin: 8% 6%;
+  transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
+}
+
+@media (min-width: 1180px) {
+  .dappled-canopy-echo {
+    display: block;
+  }
+}
+
+/* 树影间隙的柔暖漏光，纯渐变无 blur 滤镜 */
+.dappled-sun-motes {
+  position: absolute;
+  top: -2%;
+  right: -2%;
+  width: clamp(320px, 42vw, 680px);
+  aspect-ratio: 4 / 3;
+  background:
+    radial-gradient(
+      ellipse 18% 14% at 72% 24%,
+      oklch(0.99 0.042 88 / 0.46) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 15% 12% at 84% 40%,
+      oklch(0.99 0.036 86 / 0.38) 0%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 14% 11% at 76% 58%,
+      oklch(0.99 0.036 86 / 0.3) 0%,
+      transparent 74%
+    );
+  transform-origin: 92% 8%;
+  transform: translate3d(0, 0, 0) rotate(0deg);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* 浅色正文阅读保护层（静态无动画）：
+   让居中 max-w-3xl (768px) 的文字区保持纯净纸白，树影自然绽放在右侧与顶部留白，不干扰阅读。 */
+.dappled-reading-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    oklch(1 0 0 / 0) 0px,
+    oklch(1 0 0 / 0.55) 72px,
+    oklch(1 0 0 / 0.94) 150px
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    transparent max(0px, calc(50% - 480px)),
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 370px)),
+    rgba(0, 0, 0, 1) min(100%, calc(50% + 340px)),
+    transparent min(100%, calc(50% + 490px)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    transparent max(0px, calc(50% - 480px)),
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 370px)),
+    rgba(0, 0, 0, 1) min(100%, calc(50% + 340px)),
+    transparent min(100%, calc(50% + 490px)),
+    transparent 100%
+  );
+}
+
+/* 窄屏无宽侧栏时，将浅色树影轻柔收束在右上角，确保正文区零干扰 */
+@media (max-width: 1023px) {
+  .dappled-canopy-far {
+    opacity: 0.1;
+  }
+
+  .dappled-canopy-canvas {
+    opacity: 0.56;
+  }
+
+  .dappled-reading-veil {
+    background: radial-gradient(
+      ellipse 88% 72% at 24% 62%,
+      oklch(1 0 0 / 0.92) 0%,
+      oklch(1 0 0 / 0.78) 54%,
+      oklch(1 0 0 / 0.12) 86%,
+      transparent 100%
+    );
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* ==========================================================================
+   DARK MODE — 雪夜明月在枯枝下的树影斑驳 (Snowy Moonlit Bare Branches)
+   ========================================================================== */
+
+/* 冷银月华与雪夜斜照清辉 */
+.dappled-moon-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 86% 13%,
+      oklch(0.88 0.032 242 / 0.2) 0%,
+      oklch(0.76 0.036 245 / 0.115) 20%,
+      oklch(0.58 0.032 248 / 0.055) 42%,
+      transparent 68%
+    ),
+    linear-gradient(
+      130deg,
+      transparent 38%,
+      oklch(0.82 0.03 244 / 0.075) 60%,
+      oklch(0.74 0.028 246 / 0.045) 78%,
+      transparent 96%
+    );
+}
+
+/* 明月与淡月晕：藏于枯枝之后，克制清冷（纯渐变 + 阴影，无 runtime blur） */
+.dappled-moon-orb {
+  position: absolute;
+  top: clamp(64px, 9.5vh, 112px);
+  right: clamp(28px, 8.5vw, 136px);
+  width: clamp(46px, 5.2vw, 72px);
+  height: clamp(46px, 5.2vw, 72px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 38% 36%,
+    oklch(0.97 0.012 240 / 0.72) 0%,
+    oklch(0.9 0.022 242 / 0.56) 46%,
+    oklch(0.82 0.03 245 / 0.22) 76%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 28px 6px oklch(0.86 0.03 242 / 0.22),
+    0 0 88px 24px oklch(0.76 0.038 245 / 0.16),
+    0 0 180px 56px oklch(0.68 0.035 248 / 0.09);
+  opacity: 0.9;
+  animation: moon-halo 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 1023px) {
+  .dappled-moon-orb {
+    top: 64px;
+    right: 22px;
+    width: 44px;
+    height: 44px;
+    opacity: 0.62;
+  }
+}
+
+.dappled-branches {
+  position: absolute;
+  top: 0;
+  right: 0;
+  aspect-ratio: 4 / 3;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: top right;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* 月光下投射在雪地/暗纸上的疏影斑驳 */
+.dappled-branches-cast {
+  top: 7%;
+  right: 5%;
+  width: clamp(480px, 66vw, 1040px);
+  background-image: url('/static/ambient/branches-dark-cast.webp');
+  opacity: 0.62;
+  transform-origin: 92% 6%;
+  transform: translate3d(0, 0, 0) rotate(-4deg) scale(1.12);
+}
+
+/* 远景冷雾中的枯枝暗影 */
+.dappled-branches-far {
+  top: -5%;
+  right: -6%;
+  width: clamp(460px, 64vw, 1020px);
+  background-image: url('/static/ambient/branches-dark-far.webp');
+  opacity: 0.78;
+  transform-origin: 95% 4%;
+  transform: translate3d(0, 0, 0) rotate(-2deg) scale(1.06);
+}
+
+/* 近景横斜枯枝：清晰穿过明月与清辉，冬枝劲挺，阵风掠过时轻快微颤 */
+.dappled-branches-near {
+  top: -2%;
+  right: -1%;
+  width: clamp(390px, 55vw, 880px);
+  background-image: url('/static/ambient/branches-dark-near.webp');
+  opacity: 0.92;
+  transform-origin: 94% 4%;
+  transform: translate3d(0, 0, 0) rotate(0deg);
+}
+
+/* 宽屏左侧极淡枯枝回声 */
+.dappled-branches-echo {
+  display: none;
+  top: -8%;
+  right: auto;
+  left: -16%;
+  width: clamp(420px, 34vw, 520px);
+  background-image: url('/static/ambient/branches-dark-cast.webp');
+  opacity: 0.52;
+  transform-origin: 6% 6%;
+  transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
+}
+
+@media (min-width: 1180px) {
+  .dappled-branches-echo {
+    display: block;
+  }
+}
+
+/* 雪夜静谧落雪：纯 GPU transform，无 per-frame blur 滤镜 */
+.dappled-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.dappled-snowflake {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    oklch(0.97 0.014 240 / 0.95) 0%,
+    oklch(0.88 0.025 244 / 0.42) var(--soft),
+    transparent 100%
+  );
+  opacity: var(--alpha);
+  animation: snow-drift var(--duration) linear var(--delay) infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* ==========================================================================
+   KEYFRAMES — 月晕呼吸与冬夜落雪（枝叶阵风由 DappledLight.astro 的 WAAPI 随机风引擎驱动）
+   ========================================================================== */
+
+@keyframes moon-halo {
+  0%,
+  100% {
+    opacity: 0.86;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.94;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes snow-drift {
+  0% {
+    transform: translate3d(0, -4vh, 0);
+  }
+  25% {
+    transform: translate3d(calc(var(--drift) * 0.22 - var(--sway)), 24vh, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift) * 0.5 + var(--sway)), 52vh, 0);
+  }
+  75% {
+    transform: translate3d(
+      calc(var(--drift) * 0.78 - var(--sway) * 0.7),
+      78vh,
+      0
+    );
+  }
+  100% {
+    transform: translate3d(var(--drift), 106vh, 0);
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE, ACCESSIBILITY & PRINT
+   ========================================================================== */
+
+@media (max-width: 1023px) {
+  .dappled-cast-light,
+  .dappled-cast-dark {
+    -webkit-mask-image: radial-gradient(
+      ellipse 68% 42% at 100% 0%,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.24) 48%,
+      transparent 82%
+    );
+    mask-image: radial-gradient(
+      ellipse 68% 42% at 100% 0%,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.24) 48%,
+      transparent 82%
+    );
+  }
+}
+
+@media (max-width: 640px) {
+  .dappled-branches-cast {
+    opacity: 0.55;
+  }
+
+  .dappled-moon-wash {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dappled-light *,
+  .dappled-cast * {
+    animation: none !important;
+  }
+
+  .dappled-snow {
+    display: none;
+  }
+}
+
+@media print {
+  .dappled-light,
+  .dappled-cast {
+    display: none !important;
+  }
+}
