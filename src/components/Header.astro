@@ -18,7 +18,11 @@ const socialLinks = ['RSS', 'GitHub', 'LinkedIn'].map((label) =>
   >
     <Link href="/" class="shrink-0">
       <span class="flex items-center justify-center gap-2">
-        <Image src={logo} alt="Logo" class="size-5 -translate-y-px sm:size-6" />
+        <Image
+          src={logo}
+          alt="Logo"
+          class="size-5 -translate-y-px sm:size-6 dark:invert"
+        />
         <span class="hidden h-full text-lg leading-none font-medium md:block"
           >{SITE.title}</span
         >

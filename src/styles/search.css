@@ -1,3 +1,5 @@
+@import '@pagefind/component-ui/css/pagefind-component-ui.css';
+
 :root[data-theme] {
   --pf-font: var(--font-sans);
   --pf-text: var(--foreground);
@@ -20,22 +22,74 @@
 /* Match the compact header while retaining the official trigger and shortcut. */
 pagefind-modal-trigger {
   display: inline-flex;
+  min-height: var(--pf-input-height);
 }
 
 pagefind-modal-trigger .pf-trigger-btn {
   padding-inline: 10px !important;
 }
 
-@media (width < 640px) {
+/* Reserve space for the 44px clear button (+ 2px inset) so text never collides. */
+pagefind-modal .pf-input {
+  padding-inline-end: 52px !important;
+}
+
+@media (hover: none) {
+  pagefind-modal pagefind-modal-footer {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  pagefind-modal-trigger {
+    width: 32px;
+    height: 32px;
+  }
+
   pagefind-modal-trigger .pf-trigger-btn {
     width: 32px !important;
     padding: 0 !important;
-    justify-content: center;
+    justify-content: center !important;
+    background: transparent !important;
+    border-color: transparent !important;
   }
 
   pagefind-modal-trigger .pf-trigger-text,
   pagefind-modal-trigger .pf-trigger-shortcut {
     display: none !important;
+  }
+
+  pagefind-modal dialog.pf-modal[open] {
+    top: var(--pf-modal-vt, 0px) !important;
+    height: var(--pf-modal-vh, 100dvh) !important;
+  }
+
+  /* Restore safe-area insets overridden by Pagefind's later padding shorthands. */
+  pagefind-modal pagefind-modal-header {
+    padding-top: max(16px, env(safe-area-inset-top)) !important;
+    padding-inline-start: max(16px, env(safe-area-inset-left)) !important;
+    padding-inline-end: max(16px, env(safe-area-inset-right)) !important;
+  }
+
+  pagefind-modal pagefind-modal-body {
+    padding-inline-start: max(16px, env(safe-area-inset-left)) !important;
+    padding-inline-end: max(16px, env(safe-area-inset-right)) !important;
+    padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  }
+
+  pagefind-modal pagefind-modal-footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    padding-inline-start: max(16px, env(safe-area-inset-left)) !important;
+    padding-inline-end: max(16px, env(safe-area-inset-right)) !important;
+  }
+
+  pagefind-modal .pf-result-excerpt,
+  pagefind-modal .pf-heading-excerpt {
+    white-space: normal !important;
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+    overflow: hidden !important;
   }
 }
 
@@ -99,6 +153,16 @@ pagefind-modal .pf-heading-chip:has(.pf-heading-link:focus-visible) {
   outline: 2px solid var(--ring) !important;
   outline-offset: -2px !important;
   background: var(--muted) !important;
+}
+
+@media (hover: hover) and (max-width: 640px) {
+  pagefind-modal-trigger .pf-trigger-btn:hover {
+    background: var(--muted) !important;
+  }
+
+  pagefind-modal-trigger .pf-trigger-btn:hover .pf-trigger-icon {
+    background: var(--foreground) !important;
+  }
 }
 
 @media (hover: hover) {
