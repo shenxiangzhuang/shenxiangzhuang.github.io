@@ -18,6 +18,12 @@
     type PagefindModal,
   } from '@pagefind/component-ui'
 
+  const isSearchInput = (
+    target: EventTarget | null,
+  ): target is HTMLInputElement =>
+    target instanceof HTMLInputElement &&
+    Boolean(target.closest('pagefind-input'))
+
   const instance = getInstanceManager().getInstance()
   const triggerSearch = instance.triggerSearch.bind(instance)
   let composing = false
@@ -27,10 +33,7 @@
     if (!composing) triggerSearch(term)
   }
   document.addEventListener('compositionstart', (event) => {
-    if (
-      event.target instanceof HTMLInputElement &&
-      event.target.closest('pagefind-input')
-    ) {
+    if (isSearchInput(event.target)) {
       composing = true
     }
   })
@@ -42,8 +45,7 @@
       if (
         event instanceof InputEvent &&
         event.isComposing &&
-        event.target instanceof HTMLInputElement &&
-        event.target.closest('pagefind-input')
+        isSearchInput(event.target)
       ) {
         event.stopImmediatePropagation()
       }
@@ -51,16 +53,63 @@
     true,
   )
   document.addEventListener('compositionend', (event) => {
-    if (
-      event.target instanceof HTMLInputElement &&
-      event.target.closest('pagefind-input')
-    ) {
+    if (isSearchInput(event.target)) {
       composing = false
       event.target.dispatchEvent(new InputEvent('input', { bubbles: true }))
     }
   })
 
+  // Mobile IMEs can cancel without firing compositionend when blurred or dismissed.
+  document.addEventListener('focusout', (event) => {
+    if (isSearchInput(event.target)) {
+      composing = false
+    }
+  })
+  document.addEventListener(
+    'close',
+    (event) => {
+      if (
+        event.target instanceof HTMLDialogElement &&
+        event.target.classList.contains('pf-modal')
+      ) {
+        composing = false
+        event.target.style.removeProperty('--pf-modal-vh')
+        event.target.style.removeProperty('--pf-modal-vt')
+      }
+    },
+    true,
+  )
+
   const getModal = () => document.querySelector<PagefindModal>('pagefind-modal')
+
+  const syncModalViewport = () => {
+    const dialog = document.querySelector<HTMLDialogElement>(
+      'dialog.pf-modal[open]',
+    )
+    const vv = window.visualViewport
+    if (!dialog || !vv || window.innerWidth > 640) {
+      dialog?.style.removeProperty('--pf-modal-vh')
+      dialog?.style.removeProperty('--pf-modal-vt')
+      return
+    }
+    dialog.style.setProperty('--pf-modal-vh', `${vv.height}px`)
+    dialog.style.setProperty('--pf-modal-vt', `${vv.offsetTop}px`)
+  }
+  window.visualViewport?.addEventListener('resize', syncModalViewport)
+  window.visualViewport?.addEventListener('scroll', syncModalViewport)
+
+  // Focus synchronously inside the click gesture so iOS Safari opens the keyboard.
+  document.addEventListener('click', (event) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('pagefind-modal-trigger .pf-trigger-btn')
+    ) {
+      syncModalViewport()
+      getModal()
+        ?.querySelector<HTMLInputElement>('pagefind-input input')
+        ?.focus()
+    }
+  })
 
   // Close before Astro swaps the DOM so the dialog releases focus and the top layer.
   document.addEventListener('astro:before-swap', () => {
@@ -73,6 +122,7 @@
     const query = new URLSearchParams(window.location.search).get('q') ?? ''
     getInstanceManager().getInstance().triggerSearch(query)
     getModal()?.open()
+    syncModalViewport()
   }
   document.addEventListener('astro:page-load', restoreSearchLink)
 </script>
