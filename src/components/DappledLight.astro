@@ -256,7 +256,6 @@ const SNOWFLAKES = [
   <div class="dappled-scene dappled-scene-light">
     <div class="dappled-sun-wash"></div>
     <div class="dappled-canopy dappled-canopy-far"></div>
-    <div class="dappled-canopy dappled-canopy-near"></div>
     <div class="dappled-canopy dappled-canopy-echo"></div>
     <div class="dappled-sun-motes"></div>
     <div class="dappled-reading-veil"></div>
@@ -267,7 +266,6 @@ const SNOWFLAKES = [
     <div class="dappled-moon-orb"></div>
     <div class="dappled-branches dappled-branches-cast"></div>
     <div class="dappled-branches dappled-branches-far"></div>
-    <div class="dappled-branches dappled-branches-near"></div>
     <div class="dappled-branches dappled-branches-echo"></div>
     <div class="dappled-snow">
       {
@@ -281,3 +279,258 @@ const SNOWFLAKES = [
     </div>
   </div>
 </div>
+
+<!-- 前景投影层：位于正文、封面与顶栏之上（z-55）、预览弹窗（z-60）与搜索弹窗之下，pointer-events: none -->
+<div
+  class="dappled-cast"
+  aria-hidden="true"
+  data-pagefind-ignore
+  transition:persist="dappled-cast"
+>
+  <div class="dappled-scene dappled-scene-light dappled-cast-light">
+    <canvas class="dappled-canopy dappled-canopy-canvas" data-canopy-canvas
+    ></canvas>
+  </div>
+
+  <div class="dappled-scene dappled-scene-dark dappled-cast-dark">
+    <div class="dappled-branches dappled-branches-near"></div>
+  </div>
+</div>
+
+<script>
+  import { mountDappledCanopy } from '@/lib/dappled-canopy'
+
+  interface WindowWithAmbient extends Window {
+    __dappledAmbientCleanup?: () => void
+  }
+
+  interface BranchLayer {
+    selector: string
+    baseRot: number
+    baseScale: number
+    flipX?: boolean
+    maxX: number
+    maxRot: number
+    lagRange: [number, number]
+    wideOnly?: boolean
+  }
+
+  // 深色模式枯枝无叶：平时完全静止，仅在偶发冬风时极小幅缓慢轻摆（不做整图抖动）
+  const DARK_BRANCHES: BranchLayer[] = [
+    {
+      selector: '.dappled-branches-far',
+      baseRot: -2,
+      baseScale: 1.06,
+      maxX: 4.5,
+      maxRot: 0.65,
+      lagRange: [0, 80],
+    },
+    {
+      selector: '.dappled-branches-cast',
+      baseRot: -4,
+      baseScale: 1.12,
+      maxX: 5.2,
+      maxRot: 0.72,
+      lagRange: [120, 260],
+    },
+    {
+      selector: '.dappled-branches-near',
+      baseRot: 0,
+      baseScale: 1,
+      maxX: 3.6,
+      maxRot: 0.55,
+      lagRange: [240, 440],
+    },
+    {
+      selector: '.dappled-branches-echo',
+      baseRot: 5,
+      baseScale: 1,
+      flipX: true,
+      maxX: 3.0,
+      maxRot: 0.45,
+      lagRange: [620, 960],
+      wideOnly: true,
+    },
+  ]
+
+  const rand = (min: number, max: number) => min + Math.random() * (max - min)
+  const clamp = (v: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, v))
+  const expRand = (mean: number) => -Math.log(1 - Math.random() * 0.999) * mean
+
+  function branchTransform(
+    layer: BranchLayer,
+    dx: number,
+    dy: number,
+    dRot: number,
+  ) {
+    const tx = layer.flipX ? -dx : dx
+    const rot = layer.baseRot + (layer.flipX ? -dRot : dRot)
+    const prefix = layer.flipX ? 'scaleX(-1) ' : ''
+    return `${prefix}translate3d(${tx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${layer.baseScale})`
+  }
+
+  function initDappledAmbient() {
+    const win = window as WindowWithAmbient
+    win.__dappledAmbientCleanup?.()
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-canopy-canvas]',
+    )
+    const canopy = canvas ? mountDappledCanopy(canvas) : null
+
+    const activeDarkAnims = new Set<Animation>()
+    let darkTimer: number | null = null
+    let disposed = false
+
+    const isDark = () =>
+      document.documentElement.getAttribute('data-theme') === 'dark'
+
+    const clearDarkTimer = () => {
+      if (darkTimer !== null) {
+        window.clearTimeout(darkTimer)
+        darkTimer = null
+      }
+    }
+
+    const cancelDarkAnims = () => {
+      for (const anim of activeDarkAnims) anim.cancel()
+      activeDarkAnims.clear()
+    }
+
+    const scheduleDarkGust = (afterMs = 0) => {
+      clearDarkTimer()
+      if (disposed || document.hidden || motionQuery.matches || !isDark())
+        return
+      const lull = clamp(expRand(11000), 5500, 24000)
+      darkTimer = window.setTimeout(triggerDarkGust, afterMs + lull)
+    }
+
+    const triggerDarkGust = () => {
+      if (disposed || document.hidden || motionQuery.matches || !isDark())
+        return
+      if (typeof Element.prototype.animate !== 'function') return
+
+      const isWide = window.innerWidth >= 1180
+      const duration = rand(4600, 6800)
+      const strength = rand(0.45, 0.95)
+      let maxEnd = duration
+
+      for (const layer of DARK_BRANCHES) {
+        if (layer.wideOnly && !isWide) continue
+        const el = document.querySelector<HTMLElement>(layer.selector)
+        if (!el) continue
+
+        const delay = rand(layer.lagRange[0], layer.lagRange[1])
+        const layerDur = duration * rand(0.92, 1.08)
+        const s = strength * rand(0.86, 1.12)
+        maxEnd = Math.max(maxEnd, delay + layerDur)
+
+        const anim = el.animate(
+          [
+            {
+              offset: 0,
+              transform: branchTransform(layer, 0, 0, 0),
+              easing: 'cubic-bezier(0.32, 0.04, 0.28, 1)',
+            },
+            {
+              offset: rand(0.34, 0.44),
+              transform: branchTransform(
+                layer,
+                -layer.maxX * s,
+                layer.maxX * s * 0.42,
+                -layer.maxRot * s,
+              ),
+              easing: 'ease-in-out',
+            },
+            {
+              offset: rand(0.72, 0.8),
+              transform: branchTransform(
+                layer,
+                layer.maxX * s * 0.16,
+                -layer.maxX * s * 0.08,
+                layer.maxRot * s * 0.16,
+              ),
+              easing: 'ease-in-out',
+            },
+            {
+              offset: 1,
+              transform: branchTransform(layer, 0, 0, 0),
+            },
+          ],
+          { duration: layerDur, delay, fill: 'none' },
+        )
+        activeDarkAnims.add(anim)
+        const cleanup = () => activeDarkAnims.delete(anim)
+        anim.addEventListener('finish', cleanup, { once: true })
+        anim.addEventListener('cancel', cleanup, { once: true })
+      }
+
+      scheduleDarkGust(maxEnd)
+    }
+
+    const syncState = (triggerNudge = false) => {
+      if (disposed) return
+      const dark = isDark()
+      const canAnimate = !document.hidden && !motionQuery.matches
+
+      if (dark) {
+        canopy?.setActive(false)
+        if (canAnimate) {
+          scheduleDarkGust(rand(2200, 4800))
+        } else {
+          clearDarkTimer()
+          cancelDarkAnims()
+        }
+      } else {
+        clearDarkTimer()
+        cancelDarkAnims()
+        if (canAnimate) {
+          canopy?.setActive(true)
+          if (triggerNudge) canopy?.nudge()
+        } else {
+          canopy?.setActive(false)
+          canopy?.renderStatic()
+        }
+      }
+    }
+
+    const themeObserver = new MutationObserver(() => syncState(true))
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+
+    const handleVisibility = () => syncState(false)
+    const handleMotionChange = () => syncState(false)
+    const handleAfterSwap = () => {
+      if (!isDark() && Math.random() < 0.7) {
+        window.setTimeout(() => canopy?.nudge(), rand(240, 560))
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibility)
+    document.addEventListener('astro:after-swap', handleAfterSwap)
+    motionQuery.addEventListener('change', handleMotionChange)
+
+    syncState(false)
+    // 首次进入浅色模式时轻微拂动一小撮叶子
+    if (!isDark() && !document.hidden && !motionQuery.matches) {
+      window.setTimeout(() => canopy?.nudge(), rand(700, 1500))
+    }
+
+    win.__dappledAmbientCleanup = () => {
+      disposed = true
+      clearDarkTimer()
+      cancelDarkAnims()
+      canopy?.destroy()
+      themeObserver.disconnect()
+      document.removeEventListener('visibilitychange', handleVisibility)
+      document.removeEventListener('astro:after-swap', handleAfterSwap)
+      motionQuery.removeEventListener('change', handleMotionChange)
+    }
+  }
+
+  initDappledAmbient()
+</script>

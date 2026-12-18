@@ -11,6 +11,136 @@
   contain: strict;
 }
 
+/* 顶栏柔化磨砂背景：替代硬边全宽 bg-background/50 backdrop-blur-sm，
+   在底部与宽屏两侧柔和羽化，避免把树影与枯枝在顶部切出一条生硬横线。 */
+.site-header {
+  isolation: isolate;
+}
+
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -14px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    oklch(from var(--background) l c h / 0.88) 0%,
+    oklch(from var(--background) l c h / 0.62) 60%,
+    transparent 100%
+  );
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 58%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 58%,
+    transparent 100%
+  );
+}
+
+/* 宽屏仅在居中 max-w-3xl 内容区上方保留柔化磨砂，左右留白（树影与明月区）保持完全通透 */
+@media (min-width: 1024px) {
+  .site-header::before {
+    -webkit-mask-image:
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 1) 58%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0%,
+        transparent max(0px, calc(50% - 480px)),
+        rgba(0, 0, 0, 1) max(0px, calc(50% - 384px)),
+        rgba(0, 0, 0, 1) min(100%, calc(50% + 360px)),
+        transparent min(100%, calc(50% + 460px)),
+        transparent 100%
+      );
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 1) 0%,
+        rgba(0, 0, 0, 1) 58%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to right,
+        transparent 0%,
+        transparent max(0px, calc(50% - 480px)),
+        rgba(0, 0, 0, 1) max(0px, calc(50% - 384px)),
+        rgba(0, 0, 0, 1) min(100%, calc(50% + 360px)),
+        transparent min(100%, calc(50% + 460px)),
+        transparent 100%
+      );
+    mask-composite: intersect;
+  }
+}
+
+/* 前景投影层：落在正文、封面与顶栏之上（z-55）、预览弹窗（z-60）与搜索弹窗之下，
+   让树影与枯枝从视口最顶端自然垂落无断层；pointer-events: none 不影响导航点击。
+   浅色模式使用 multiply 让蓝灰叶影自然叠印在纸本插画与白底上；深色模式保持 normal。 */
+.dappled-cast {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  mix-blend-mode: multiply;
+}
+
+[data-theme='dark'] .dappled-cast {
+  mix-blend-mode: normal;
+}
+
+/* 右侧留白 100% 保持原浓度；越过居中 max-w-3xl (768px) 右边界后柔和淡入封面右上角，避免生硬切边并保护主体阅读区 */
+.dappled-cast-light {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.62) max(0px, calc(50% - 335px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 245px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 155px))
+  );
+  mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.62) max(0px, calc(50% - 335px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 245px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 155px))
+  );
+}
+
+.dappled-cast-dark {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.56) max(0px, calc(50% - 310px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 190px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 80px))
+  );
+  mask-image: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) max(0px, calc(50% - 390px)),
+    rgba(0, 0, 0, 0.56) max(0px, calc(50% - 310px)),
+    rgba(0, 0, 0, 0.16) max(0px, calc(50% - 190px)),
+    rgba(0, 0, 0, 0) max(0px, calc(50% - 80px))
+  );
+}
+
 .dappled-scene {
   position: absolute;
   inset: 0;
@@ -70,24 +200,24 @@
 
 /* 远景柔焦蓝灰叶影：比近景早 0.35s 受风，模拟阵风由远及近掠过树冠 */
 .dappled-canopy-far {
-  top: -6%;
-  right: -6%;
-  width: clamp(460px, 64vw, 1020px);
+  top: -5%;
+  right: -5%;
+  width: clamp(400px, 55vw, 860px);
   background-image: url('/static/ambient/canopy-light-far.webp');
   opacity: 0.16;
   transform-origin: 96% 4%;
-  animation: gust-canopy-far 12s ease-in-out -0.35s infinite;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
 }
 
-/* 近景晴朗日漫蓝灰叶影：冷调天光阴影配暖白日光 */
-.dappled-canopy-near {
+/* 近景日漫蓝灰独立叶片画布（Canvas 2D，每片叶子独立拍动、主枝仅偶发轻摇） */
+.dappled-canopy-canvas {
   top: -2%;
   right: -2%;
-  width: clamp(390px, 54vw, 880px);
-  background-image: url('/static/ambient/canopy-light-near.webp');
-  opacity: 0.38;
+  width: clamp(360px, 48vw, 760px);
+  display: block;
+  opacity: 0.92;
   transform-origin: 94% 5%;
-  animation: gust-canopy-near 12s ease-in-out 0s infinite;
+  transform: translate3d(0, 0, 0);
 }
 
 /* 宽屏左侧极淡的远景回声，风波滞后半拍轻拂 */
@@ -100,7 +230,7 @@
   background-image: url('/static/ambient/canopy-light-far.webp');
   opacity: 0.09;
   transform-origin: 8% 6%;
-  animation: gust-canopy-echo 12s ease-in-out 0.45s infinite;
+  transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
 }
 
 @media (min-width: 1180px) {
@@ -133,7 +263,7 @@
       transparent 74%
     );
   transform-origin: 92% 8%;
-  animation: gust-canopy-near 12s ease-in-out 0.12s infinite;
+  transform: translate3d(0, 0, 0) rotate(0deg);
   will-change: transform;
   backface-visibility: hidden;
 }
@@ -175,8 +305,8 @@
     opacity: 0.1;
   }
 
-  .dappled-canopy-near {
-    opacity: 0.22;
+  .dappled-canopy-canvas {
+    opacity: 0.56;
   }
 
   .dappled-reading-veil {
@@ -271,7 +401,7 @@
   background-image: url('/static/ambient/branches-dark-cast.webp');
   opacity: 0.62;
   transform-origin: 92% 6%;
-  animation: gust-branches-cast 13.5s ease-in-out -0.18s infinite;
+  transform: translate3d(0, 0, 0) rotate(-4deg) scale(1.12);
 }
 
 /* 远景冷雾中的枯枝暗影 */
@@ -282,7 +412,7 @@
   background-image: url('/static/ambient/branches-dark-far.webp');
   opacity: 0.78;
   transform-origin: 95% 4%;
-  animation: gust-branches-far 13.5s ease-in-out -0.32s infinite;
+  transform: translate3d(0, 0, 0) rotate(-2deg) scale(1.06);
 }
 
 /* 近景横斜枯枝：清晰穿过明月与清辉，冬枝劲挺，阵风掠过时轻快微颤 */
@@ -293,7 +423,7 @@
   background-image: url('/static/ambient/branches-dark-near.webp');
   opacity: 0.92;
   transform-origin: 94% 4%;
-  animation: gust-branches-near 13.5s ease-in-out 0s infinite;
+  transform: translate3d(0, 0, 0) rotate(0deg);
 }
 
 /* 宽屏左侧极淡枯枝回声 */
@@ -306,7 +436,7 @@
   background-image: url('/static/ambient/branches-dark-cast.webp');
   opacity: 0.52;
   transform-origin: 6% 6%;
-  animation: gust-branches-echo 13.5s ease-in-out 0.42s infinite;
+  transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
 }
 
 @media (min-width: 1180px) {
@@ -342,99 +472,8 @@
 }
 
 /* ==========================================================================
-   KEYFRAMES — “偶尔一阵风吹来”的自然阵风物理节奏
-   静谧停顿 → 阵风骤来 → 叶片/枝梢微颤 → 弹性回摆 → 重归寂静
+   KEYFRAMES — 月晕呼吸与冬夜落雪（枝叶阵风由 DappledLight.astro 的 WAAPI 随机风引擎驱动）
    ========================================================================== */
-
-@keyframes gust-canopy-far {
-  0%,
-  26% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
-  }
-  33% {
-    transform: translate3d(-24px, 12px, 0) rotate(-3.9deg) scale(1.075);
-  }
-  39% {
-    transform: translate3d(-11px, 6px, 0) rotate(-1.7deg) scale(1.065);
-  }
-  45% {
-    transform: translate3d(-19px, 9px, 0) rotate(-3.1deg) scale(1.07);
-  }
-  54% {
-    transform: translate3d(7px, -3px, 0) rotate(1.2deg) scale(1.055);
-  }
-  62% {
-    transform: translate3d(-4px, 2px, 0) rotate(-0.6deg) scale(1.06);
-  }
-  68%,
-  82% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
-  }
-  88% {
-    transform: translate3d(-9px, 5px, 0) rotate(-1.4deg) scale(1.065);
-  }
-  94% {
-    transform: translate3d(2px, -1px, 0) rotate(0.35deg) scale(1.058);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06);
-  }
-}
-
-@keyframes gust-canopy-near {
-  0%,
-  27% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  34% {
-    transform: translate3d(-20px, 10px, 0) rotate(-3.5deg);
-  }
-  40% {
-    transform: translate3d(-8px, 4px, 0) rotate(-1.3deg);
-  }
-  46% {
-    transform: translate3d(-15px, 8px, 0) rotate(-2.6deg);
-  }
-  55% {
-    transform: translate3d(6px, -3px, 0) rotate(1.15deg);
-  }
-  63% {
-    transform: translate3d(-3px, 2px, 0) rotate(-0.5deg);
-  }
-  69%,
-  83% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  89% {
-    transform: translate3d(-7px, 4px, 0) rotate(-1.2deg);
-  }
-  95% {
-    transform: translate3d(2px, -1px, 0) rotate(0.3deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-}
-
-@keyframes gust-canopy-echo {
-  0%,
-  27% {
-    transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
-  }
-  35% {
-    transform: scaleX(-1) translate3d(14px, 8px, 0) rotate(7.4deg);
-  }
-  44% {
-    transform: scaleX(-1) translate3d(6px, 4px, 0) rotate(6.1deg);
-  }
-  56% {
-    transform: scaleX(-1) translate3d(-3px, -1px, 0) rotate(4.2deg);
-  }
-  68%,
-  100% {
-    transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
-  }
-}
 
 @keyframes moon-halo {
   0%,
@@ -445,113 +484,6 @@
   50% {
     opacity: 0.94;
     transform: scale(1.025);
-  }
-}
-
-@keyframes gust-branches-cast {
-  0%,
-  33% {
-    transform: translate3d(0, 0, 0) rotate(-4deg) scale(1.12);
-  }
-  40% {
-    transform: translate3d(-13px, 7px, 0) rotate(-5.9deg) scale(1.13);
-  }
-  46% {
-    transform: translate3d(-6px, 3px, 0) rotate(-4.9deg) scale(1.125);
-  }
-  54% {
-    transform: translate3d(4px, -2px, 0) rotate(-3.3deg) scale(1.118);
-  }
-  62% {
-    transform: translate3d(-2px, 1px, 0) rotate(-4.3deg) scale(1.12);
-  }
-  68%,
-  85% {
-    transform: translate3d(0, 0, 0) rotate(-4deg) scale(1.12);
-  }
-  90% {
-    transform: translate3d(-5px, 3px, 0) rotate(-4.7deg) scale(1.124);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-4deg) scale(1.12);
-  }
-}
-
-@keyframes gust-branches-far {
-  0%,
-  33% {
-    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1.06);
-  }
-  40% {
-    transform: translate3d(-11px, 6px, 0) rotate(-3.8deg) scale(1.068);
-  }
-  46% {
-    transform: translate3d(-5px, 3px, 0) rotate(-2.8deg) scale(1.064);
-  }
-  54% {
-    transform: translate3d(4px, -2px, 0) rotate(-1.3deg) scale(1.058);
-  }
-  62% {
-    transform: translate3d(-2px, 1px, 0) rotate(-2.3deg) scale(1.06);
-  }
-  68%,
-  85% {
-    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1.06);
-  }
-  90% {
-    transform: translate3d(-4px, 2px, 0) rotate(-2.6deg) scale(1.063);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1.06);
-  }
-}
-
-@keyframes gust-branches-near {
-  0%,
-  34% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  41% {
-    transform: translate3d(-9px, 4px, 0) rotate(-1.7deg);
-  }
-  46% {
-    transform: translate3d(-4px, 2px, 0) rotate(-0.75deg);
-  }
-  51% {
-    transform: translate3d(-7px, 3px, 0) rotate(-1.25deg);
-  }
-  58% {
-    transform: translate3d(3px, -2px, 0) rotate(0.6deg);
-  }
-  65% {
-    transform: translate3d(-2px, 1px, 0) rotate(-0.25deg);
-  }
-  70%,
-  86% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-  91% {
-    transform: translate3d(-3px, 2px, 0) rotate(-0.55deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-  }
-}
-
-@keyframes gust-branches-echo {
-  0%,
-  34% {
-    transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
-  }
-  42% {
-    transform: scaleX(-1) translate3d(8px, 4px, 0) rotate(6.4deg);
-  }
-  56% {
-    transform: scaleX(-1) translate3d(-2px, -1px, 0) rotate(4.5deg);
-  }
-  68%,
-  100% {
-    transform: scaleX(-1) translate3d(0, 0, 0) rotate(5deg);
   }
 }
 
@@ -581,6 +513,24 @@
    RESPONSIVE, ACCESSIBILITY & PRINT
    ========================================================================== */
 
+@media (max-width: 1023px) {
+  .dappled-cast-light,
+  .dappled-cast-dark {
+    -webkit-mask-image: radial-gradient(
+      ellipse 68% 42% at 100% 0%,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.24) 48%,
+      transparent 82%
+    );
+    mask-image: radial-gradient(
+      ellipse 68% 42% at 100% 0%,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.24) 48%,
+      transparent 82%
+    );
+  }
+}
+
 @media (max-width: 640px) {
   .dappled-branches-cast {
     opacity: 0.55;
@@ -592,7 +542,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dappled-light * {
+  .dappled-light *,
+  .dappled-cast * {
     animation: none !important;
   }
 
@@ -602,7 +553,8 @@
 }
 
 @media print {
-  .dappled-light {
+  .dappled-light,
+  .dappled-cast {
     display: none !important;
   }
 }

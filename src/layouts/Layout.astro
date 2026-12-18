@@ -31,9 +31,7 @@ const { class: className, pagefind = false } = Astro.props
     data-pagefind-ignore={pagefind ? undefined : 'all'}
   >
     <DappledLight />
-    <header
-      class="bg-background/50 sticky top-0 z-50 divide-y backdrop-blur-sm xl:divide-none"
-    >
+    <header class="site-header sticky top-0 z-50 divide-y xl:divide-none">
       <Header />
       <slot name="table-of-contents" />
     </header>

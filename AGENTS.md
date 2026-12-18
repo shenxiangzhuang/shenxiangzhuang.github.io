@@ -41,9 +41,10 @@ pnpm prettier       # 格式化所有文件
 
 ## 环境光影特效
 
-- 全局背景由 `src/components/DappledLight.astro` 和 `src/styles/dappled-light.css` 提供，挂载在 `Layout.astro` 并启用 `transition:persist="dappled-light"`，仅渲染当前 `data-theme` 对应的场景；响应 `prefers-reduced-motion: reduce` 与打印隐藏。
-- 浅色模式为午后柔焦树影斑驳，使用 `public/static/ambient/canopy-light-{near,far}.webp`，并通过静态阅读保护层（`.dappled-reading-veil`）保持居中 `max-w-3xl` 正文区清晰；深色模式为雪夜明月枯枝投影与轻雪飘落，使用 `public/static/ambient/branches-dark-{near,far,cast}.webp`。
-- 所有光影与景深柔焦均预先烘焙进透明 WebP，运行时仅做纯 GPU `transform` 的阵风摆动，避免每帧重算大面积 `filter: blur()` 导致掉帧。
+- 由 `src/components/DappledLight.astro`、`src/styles/dappled-light.css` 和 `src/lib/dappled-canopy.ts` 提供，挂载在 `Layout.astro` 并拆分为底层环境光（`.dappled-light`，`z-0`，`transition:persist="dappled-light"`）与前景投影层（`.dappled-cast`，`z-55`，`pointer-events: none`，`transition:persist="dappled-cast"`，位于预览弹窗 `z-60` 与搜索弹窗之下），使近景影自然落过封面与顶栏右上角而无硬切边；仅渲染当前 `data-theme` 对应的场景，响应 `prefers-reduced-motion: reduce`、后台标签页休眠与打印隐藏。
+- 顶栏 `.site-header::before` 使用底部与宽屏两侧羽化的磨砂层替代全宽硬边背景，避免在顶部截断树影与枯枝。
+- 浅色模式为日漫晴朗蓝灰午后树影：远景使用预烘焙的 `public/static/ambient/canopy-light-far.webp` 并配静态阅读保护层（`.dappled-reading-veil`）；近景由 Canvas 2D 引擎（`dappled-canopy.ts`，双离屏缓冲融合重叠叶影，前景 `mix-blend-mode: multiply`）驱动每片叶子独立弹簧-阻尼拍动与局部微风团，主枝仅在偶发阵风波前掠过时小幅轻摆，前景层在居中 `max-w-3xl` 边界内柔和淡出以保护正文阅读。
+- 深色模式为雪夜明月枯枝投影与轻雪飘落，使用预烘焙柔焦的 `public/static/ambient/branches-dark-{near,far,cast}.webp`；枯枝平时静止，仅在偶发泊松间隔冬风时通过 Web Animations API 做纯 GPU `transform` 小幅慢摆，落雪用径向渐变柔和度替代运行时 `filter: blur()`。
 
 ## 路由行为
 
