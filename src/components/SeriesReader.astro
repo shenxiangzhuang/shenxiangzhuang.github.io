@@ -1,5 +1,7 @@
 <script is:inline>
   ;(() => {
+    window.__seriesReaderCleanup?.()
+
     const trimSlash = (value) => value.replace(/\/+$/, '') || '/'
     const normalizePath = (value) => {
       try {
@@ -88,38 +90,45 @@
       }
     }
 
-    document.addEventListener('click', (event) => {
-      if (
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return
-      }
+    const controller = new AbortController()
+    const { signal } = controller
 
-      const link = event.target.closest?.('a[href]')
-      if (
-        !(link instanceof HTMLAnchorElement) ||
-        link.target ||
-        link.hasAttribute('download') ||
-        link.origin !== location.origin ||
-        link.search
-      ) {
-        return
-      }
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (
+          event.defaultPrevented ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return
+        }
 
-      const article = articles.find(
-        (entry) =>
-          normalizePath(entry.dataset.url || '') ===
-          normalizePath(link.pathname),
-      )
-      if (!article) return
+        const link = event.target.closest?.('a[href]')
+        if (
+          !(link instanceof HTMLAnchorElement) ||
+          link.target ||
+          link.hasAttribute('download') ||
+          link.origin !== location.origin ||
+          link.search
+        ) {
+          return
+        }
 
-      event.preventDefault()
-      scrollToArticle(article, link.hash)
-    })
+        const article = articles.find(
+          (entry) =>
+            normalizePath(entry.dataset.url || '') ===
+            normalizePath(link.pathname),
+        )
+        if (!article) return
+
+        event.preventDefault()
+        scrollToArticle(article, link.hash)
+      },
+      { signal },
+    )
 
     const inBand = new Set()
     const atBottom = () => {
@@ -145,6 +154,19 @@
     )
 
     for (const article of articles) observer.observe(article)
-    addEventListener('scroll', update, { passive: true })
+    addEventListener('scroll', update, { passive: true, signal })
+
+    const cleanup = () => {
+      controller.abort()
+      observer.disconnect()
+      if (window.__seriesReaderCleanup === cleanup) {
+        window.__seriesReaderCleanup = undefined
+      }
+    }
+    window.__seriesReaderCleanup = cleanup
+    document.addEventListener('astro:before-swap', cleanup, {
+      once: true,
+      signal,
+    })
   })()
 </script>

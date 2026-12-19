@@ -36,7 +36,10 @@ const tocItems: TocItem[] = sections
 
 {
   tocItems.length > 0 && (
-    <div id="mobile-toc-container" class="w-full xl:hidden">
+    <div
+      id="mobile-toc-container"
+      class="bg-background/92 border-border/60 w-full border-b backdrop-blur-md xl:hidden"
+    >
       <details class="group">
         <summary class="flex w-full cursor-pointer items-center justify-between">
           <div class="mx-auto flex w-full max-w-3xl items-center px-4 py-3">
@@ -81,7 +84,10 @@ const tocItems: TocItem[] = sections
           </div>
         </summary>
 
-        <ScrollArea className="mx-auto max-w-3xl" data-toc-header-scroll>
+        <ScrollArea
+          className="bg-background/96 mx-auto max-w-3xl backdrop-blur-md"
+          data-toc-header-scroll
+        >
           <div class="max-h-[30vh]">
             <ul
               class="flex list-none flex-col gap-y-2 px-4 pb-4"
@@ -128,6 +134,7 @@ const tocItems: TocItem[] = sections
     headings: HTMLElement[] = []
     regions: { id: string; start: number; end: number }[] = []
     activeIds: string[] = []
+    controller: AbortController | null = null
 
     reset() {
       this.progressCircle = document.getElementById(
@@ -162,7 +169,7 @@ const tocItems: TocItem[] = sections
     static build() {
       state.headings = Array.from(
         document.querySelectorAll<HTMLElement>(
-          '.prose h2, .prose h3, .prose h4, .prose h5, .prose h6',
+          '.prose :is(h2, h3, h4, h5, h6):not(#footnote-label)',
         ),
       )
 
@@ -171,12 +178,15 @@ const tocItems: TocItem[] = sections
         return
       }
 
+      const tops = state.headings.map(
+        (heading) => heading.getBoundingClientRect().top + window.scrollY,
+      )
       state.regions = state.headings.map((heading, index) => {
-        const nextHeading = state.headings[index + 1]
+        const nextTop = tops[index + 1]
         return {
           id: heading.id,
-          start: heading.offsetTop,
-          end: nextHeading ? nextHeading.offsetTop : document.body.scrollHeight,
+          start: tops[index],
+          end: nextTop ?? document.body.scrollHeight,
         }
       })
     }
@@ -193,18 +203,19 @@ const tocItems: TocItem[] = sections
         (bottom >= viewportTop && bottom <= viewportBottom) ||
         (top <= viewportTop && bottom >= viewportBottom)
 
-      state.headings.forEach((heading) => {
-        const headingBottom = heading.offsetTop + heading.offsetHeight
-        if (isInViewport(heading.offsetTop, headingBottom)) {
+      state.headings.forEach((heading, index) => {
+        const headingTop = state.regions[index]?.start ?? 0
+        const headingBottom = headingTop + heading.offsetHeight
+        if (isInViewport(headingTop, headingBottom)) {
           visibleIds.add(heading.id)
         }
       })
 
-      state.regions.forEach((region) => {
+      state.regions.forEach((region, index) => {
         if (region.start <= viewportBottom && region.end >= viewportTop) {
-          const heading = document.getElementById(region.id)
+          const heading = state.headings[index]
           if (heading) {
-            const headingBottom = heading.offsetTop + heading.offsetHeight
+            const headingBottom = region.start + heading.offsetHeight
             if (
               region.end > headingBottom &&
               (headingBottom < viewportBottom || viewportTop < region.end)
@@ -278,7 +289,7 @@ const tocItems: TocItem[] = sections
       if (!state.listElement) return
 
       const activeItem = state.listElement.querySelector(
-        `[data-heading-id="${activeHeadingId}"]`,
+        `[data-heading-id="${CSS.escape(activeHeadingId)}"]`,
       )
       if (!activeItem) return
 
@@ -304,29 +315,37 @@ const tocItems: TocItem[] = sections
       }
     }
 
-    static setupInteraction() {
+    static setupInteraction(signal: AbortSignal) {
       if (!state.listElement) return
 
       state.listElement.querySelectorAll('.mobile-toc-item').forEach((item) => {
-        item.addEventListener('click', () => {
-          if (state.detailsElement) state.detailsElement.open = false
-        })
+        item.addEventListener(
+          'click',
+          () => {
+            if (state.detailsElement) state.detailsElement.open = false
+          },
+          { signal },
+        )
       })
 
       if (state.scrollArea) {
         state.scrollArea.addEventListener(
           'scroll',
           () => TOCHeaderScrollMask.update(),
-          { passive: true },
+          { passive: true, signal },
         )
       }
 
       if (state.detailsElement) {
-        state.detailsElement.addEventListener('toggle', () => {
-          if (state.detailsElement?.open) {
-            setTimeout(TOCHeaderScrollMask.update, 100)
-          }
-        })
+        state.detailsElement.addEventListener(
+          'toggle',
+          () => {
+            if (state.detailsElement?.open) {
+              setTimeout(TOCHeaderScrollMask.update, 100)
+            }
+          },
+          { signal },
+        )
       }
     }
   }
@@ -374,15 +393,20 @@ const tocItems: TocItem[] = sections
     }
 
     static init() {
+      this.cleanup()
       state.reset()
       HeadingRegions.build()
 
       if (!state.currentSectionText) return
 
+      state.controller = new AbortController()
+      const { signal } = state.controller
+
       if (state.headings.length === 0) {
         state.currentSectionText.textContent = INITIAL_OVERVIEW_TEXT
         window.addEventListener('scroll', ProgressCircle.update, {
           passive: true,
+          signal,
         })
         ProgressCircle.update()
         return
@@ -392,15 +416,20 @@ const tocItems: TocItem[] = sections
       MobileTOCLinks.update(state.activeIds)
       ProgressCircle.update()
 
-      MobileTOCLinks.setupInteraction()
-      window.addEventListener('scroll', this.handleScroll, { passive: true })
-      window.addEventListener('resize', this.handleResize, { passive: true })
+      MobileTOCLinks.setupInteraction(signal)
+      window.addEventListener('scroll', this.handleScroll, {
+        passive: true,
+        signal,
+      })
+      window.addEventListener('resize', this.handleResize, {
+        passive: true,
+        signal,
+      })
     }
 
     static cleanup() {
-      window.removeEventListener('scroll', this.handleScroll)
-      window.removeEventListener('scroll', ProgressCircle.update)
-      window.removeEventListener('resize', this.handleResize)
+      state.controller?.abort()
+      state.controller = null
       state.activeIds = []
       state.headings = []
       state.regions = []
@@ -408,10 +437,6 @@ const tocItems: TocItem[] = sections
   }
 
   document.addEventListener('astro:page-load', () => MobileTOCController.init())
-  document.addEventListener('astro:after-swap', () => {
-    MobileTOCController.cleanup()
-    MobileTOCController.init()
-  })
   document.addEventListener('astro:before-swap', () =>
     MobileTOCController.cleanup(),
   )

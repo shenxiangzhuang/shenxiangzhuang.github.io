@@ -327,12 +327,19 @@ const siteHostname = new URL(SITE.href).hostname
     }
 
     const getPreviewPath = (link: HTMLAnchorElement) => {
+      if (
+        link.hasAttribute('data-footnote-ref') ||
+        link.hasAttribute('data-footnote-backref')
+      ) {
+        return null
+      }
       const url = new URL(link.href, window.location.href)
       const isSameSite =
         url.origin === window.location.origin || url.hostname === siteHostname
       if (!isSameSite) return null
 
       const path = normalizePath(url.pathname)
+      if (path === normalizePath(window.location.pathname)) return null
       return previews[path] ? path : null
     }
 
@@ -462,14 +469,13 @@ const siteHostname = new URL(SITE.href).hostname
             { signal },
           )
           link.addEventListener('pointerleave', scheduleClose, { signal })
+          link.addEventListener(
+            'focus',
+            () => scheduleOpen(link, path, preview, 0),
+            { signal },
+          )
+          link.addEventListener('blur', scheduleClose, { signal })
         }
-
-        link.addEventListener(
-          'focus',
-          () => scheduleOpen(link, path, preview, 0),
-          { signal },
-        )
-        link.addEventListener('blur', scheduleClose, { signal })
       })
 
     expandButton.addEventListener(
@@ -525,6 +531,14 @@ const siteHostname = new URL(SITE.href).hostname
       'keydown',
       (event) => {
         if (event.key === 'Escape') hide()
+      },
+      { signal },
+    )
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        hide()
+        if (reader.open) reader.close()
       },
       { signal },
     )

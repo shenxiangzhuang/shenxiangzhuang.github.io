@@ -78,7 +78,10 @@ const hasGiscusConfig =
           updateTheme()
         }
 
-        document.addEventListener('astro:page-load', init)
+        if (!window.__giscusPageLoadBound) {
+          window.__giscusPageLoadBound = true
+          document.addEventListener('astro:page-load', init)
+        }
         init()
       </script>
     </>

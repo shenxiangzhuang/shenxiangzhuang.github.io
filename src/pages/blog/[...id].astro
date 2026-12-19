@@ -137,145 +137,147 @@ const hasToc = tocSections.length > 0
       )
     }
 
-    {
-      renderedPosts.map(
-        (
-          {
-            entry,
-            Content,
-            anchor,
-            isParentEntry,
-            authors,
-            coverImage,
-            readingTime,
-            hasBody,
-            combinedReadingTime,
-            subpostCount,
-          },
-          index,
-        ) => {
-          const isPageHeading =
-            entry.id === post.id ||
-            (shouldSkipParentContent && !isCurrentSubpost && index === 0)
-          const articleUrl =
-            shouldSkipParentContent && !isCurrentSubpost && index === 0
-              ? `/blog/${parentPost.id}`
-              : `/blog/${entry.id}`
+    <div class="col-start-2 flex flex-col gap-y-8">
+      {
+        renderedPosts.map(
+          (
+            {
+              entry,
+              Content,
+              anchor,
+              isParentEntry,
+              authors,
+              coverImage,
+              readingTime,
+              hasBody,
+              combinedReadingTime,
+              subpostCount,
+            },
+            index,
+          ) => {
+            const isPageHeading =
+              entry.id === post.id ||
+              (shouldSkipParentContent && !isCurrentSubpost && index === 0)
+            const articleUrl =
+              shouldSkipParentContent && !isCurrentSubpost && index === 0
+                ? `/blog/${parentPost.id}`
+                : `/blog/${entry.id}`
 
-          return (
-            <article
-              id={anchor ?? 'post-title'}
-              class={cn(
-                'col-start-2 flex scroll-mt-31 flex-col gap-y-6',
-                index > 0 && 'border-t pt-10',
-              )}
-              data-url={articleUrl}
-              data-title={`${entry.data.title} | ${SITE.title}`}
-              data-anchor={anchor}
-              data-embedded={!isParentEntry ? 'true' : undefined}
-            >
-              {coverImage && (
-                <div class="border-border/60 bg-muted/20 mx-auto w-full max-w-3xl overflow-hidden rounded-md border">
-                  <CoverImage
-                    src={coverImage}
-                    darkSrc={entry.data.imageDark}
-                    alt={entry.data.title}
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    class="aspect-[1200/630] w-full object-contain"
-                  />
-                </div>
-              )}
+            return (
+              <article
+                id={anchor ?? 'post-title'}
+                class={cn(
+                  'flex scroll-mt-31 flex-col gap-y-6',
+                  index > 0 && 'border-t pt-10',
+                )}
+                data-url={articleUrl}
+                data-title={`${entry.data.title} | ${SITE.title}`}
+                data-anchor={anchor}
+                data-embedded={!isParentEntry ? 'true' : undefined}
+              >
+                {coverImage && (
+                  <div class="border-border/60 bg-muted/20 mx-auto w-full max-w-3xl overflow-hidden rounded-md border">
+                    <CoverImage
+                      src={coverImage}
+                      darkSrc={entry.data.imageDark}
+                      alt={entry.data.title}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      class="aspect-[1200/630] w-full object-contain"
+                    />
+                  </div>
+                )}
 
-              <header class="flex flex-col gap-y-6 text-center">
-                <div class="flex flex-col">
-                  <h1
-                    class={cn(
-                      'mb-3 scroll-mt-31 leading-tight font-medium',
-                      index === 0
-                        ? 'text-3xl sm:text-4xl'
-                        : 'text-2xl sm:text-3xl',
-                    )}
-                    data-pagefind-meta={isPageHeading ? 'title' : undefined}
-                  >
-                    {entry.data.title}
-                  </h1>
-                  <time
-                    class="sr-only"
-                    datetime={entry.data.date.toISOString()}
-                    data-pagefind-meta={isPageHeading ? 'date' : undefined}
-                  >
-                    {entry.data.date.toISOString()}
-                  </time>
+                <header class="flex flex-col gap-y-6 text-center">
+                  <div class="flex flex-col">
+                    <h1
+                      class={cn(
+                        'mb-3 scroll-mt-31 leading-tight font-medium',
+                        index === 0
+                          ? 'text-3xl sm:text-4xl'
+                          : 'text-2xl sm:text-3xl',
+                      )}
+                      data-pagefind-meta={isPageHeading ? 'title' : undefined}
+                    >
+                      {entry.data.title}
+                    </h1>
+                    <time
+                      class="sr-only"
+                      datetime={entry.data.date.toISOString()}
+                      data-pagefind-meta={isPageHeading ? 'date' : undefined}
+                    >
+                      {entry.data.date.toISOString()}
+                    </time>
 
-                  <div class="text-muted-foreground mb-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
-                    <div class="flex items-center gap-x-2">
-                      {authors.map((author) => (
-                        <div class="flex items-center gap-x-1.5">
-                          <img
-                            src={author.avatar}
-                            alt={author.name}
-                            width="20"
-                            height="20"
-                            class="rounded-full"
-                            loading="lazy"
-                          />
-                          <Link
-                            href={`/authors/${author.id}`}
-                            underline
-                            class="text-foreground"
-                          >
-                            <span>{author.name}</span>
-                          </Link>
+                    <div class="text-muted-foreground mb-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+                      <div class="flex items-center gap-x-2">
+                        {authors.map((author) => (
+                          <div class="flex items-center gap-x-1.5">
+                            <img
+                              src={author.avatar}
+                              alt={author.name}
+                              width="20"
+                              height="20"
+                              class="rounded-full"
+                              loading="lazy"
+                            />
+                            <Link
+                              href={`/authors/${author.id}`}
+                              underline
+                              class="text-foreground"
+                            >
+                              <span>{author.name}</span>
+                            </Link>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div class="flex items-center gap-2">
+                        <span>{formatDate(entry.data.date)}</span>
+                      </div>
+
+                      <div class="flex items-center gap-2">
+                        {hasBody || !combinedReadingTime ? (
+                          <span>
+                            {readingTime}
+                            {combinedReadingTime &&
+                              combinedReadingTime !== readingTime && (
+                                <span class="text-muted-foreground">
+                                  {' '}
+                                  ({combinedReadingTime} total)
+                                </span>
+                              )}
+                          </span>
+                        ) : (
+                          <span>{combinedReadingTime} total</span>
+                        )}
+                      </div>
+
+                      {subpostCount > 0 && (
+                        <div class="flex items-center gap-1">
+                          <Icon name="file-text" class="size-3" />
+                          {subpostCount} 篇子文章
                         </div>
-                      ))}
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                      <span>{formatDate(entry.data.date)}</span>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                      {hasBody || !combinedReadingTime ? (
-                        <span>
-                          {readingTime}
-                          {combinedReadingTime &&
-                            combinedReadingTime !== readingTime && (
-                              <span class="text-muted-foreground">
-                                {' '}
-                                ({combinedReadingTime} total)
-                              </span>
-                            )}
-                        </span>
-                      ) : (
-                        <span>{combinedReadingTime} total</span>
                       )}
                     </div>
-
-                    {subpostCount > 0 && (
-                      <div class="flex items-center gap-1">
-                        <Icon name="file-text" class="size-3" />
-                        {subpostCount} 篇子文章
-                      </div>
-                    )}
+                    <div class="flex flex-wrap justify-center gap-x-3 gap-y-1">
+                      {entry.data.tags?.map((tag) => (
+                        <TagBadge tag={tag} />
+                      ))}
+                    </div>
                   </div>
-                  <div class="flex flex-wrap justify-center gap-x-3 gap-y-1">
-                    {entry.data.tags?.map((tag) => (
-                      <TagBadge tag={tag} />
-                    ))}
-                  </div>
-                </div>
-              </header>
+                </header>
 
-              <section class="flex flex-col gap-y-6">
-                <div class="prose max-w-none" data-pagefind-body>
-                  <Content />
-                </div>
-              </section>
-            </article>
-          )
-        },
-      )
-    }
+                <section class="flex flex-col gap-y-6">
+                  <div class="prose max-w-none" data-pagefind-body>
+                    <Content />
+                  </div>
+                </section>
+              </article>
+            )
+          },
+        )
+      }
+    </div>
 
     <section class="col-start-2 flex flex-col gap-y-6 pt-4">
       <PostNavigation newerPost={newerPost} olderPost={olderPost} />
@@ -294,7 +296,7 @@ const hasToc = tocSections.length > 0
     class={buttonVariants({
       variant: 'outline',
       size: 'icon',
-      class: 'group fixed right-8 bottom-8 z-50 hidden',
+      class: 'group fixed right-4 bottom-4 z-50 hidden! sm:right-8 sm:bottom-8',
     })}
     id="scroll-to-top"
     title="Scroll to top"
@@ -307,24 +309,52 @@ const hasToc = tocSections.length > 0
   </button>
 
   <script>
+    type BlogPostWindow = Window & {
+      __scrollToTopController?: AbortController
+    }
+
+    const cleanupScrollToTop = () => {
+      ;(window as BlogPostWindow).__scrollToTopController?.abort()
+    }
+
+    document.addEventListener('astro:before-swap', cleanupScrollToTop)
     document.addEventListener('astro:page-load', () => {
+      cleanupScrollToTop()
       const scrollToTopButton = document.getElementById('scroll-to-top')
       const footer = document.querySelector('footer')
 
       if (scrollToTopButton && footer) {
-        scrollToTopButton.addEventListener('click', () => {
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        })
+        const controller = new AbortController()
+        ;(window as BlogPostWindow).__scrollToTopController = controller
+        const { signal } = controller
 
-        window.addEventListener('scroll', () => {
+        const updateScrollToTop = () => {
           const footerRect = footer.getBoundingClientRect()
           const isFooterVisible = footerRect.top <= window.innerHeight
 
           scrollToTopButton.classList.toggle(
-            'hidden',
+            'hidden!',
             window.scrollY <= 300 || isFooterVisible,
           )
+        }
+
+        scrollToTopButton.addEventListener(
+          'click',
+          () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          },
+          { signal },
+        )
+
+        window.addEventListener('scroll', updateScrollToTop, {
+          passive: true,
+          signal,
         })
+        window.addEventListener('resize', updateScrollToTop, {
+          passive: true,
+          signal,
+        })
+        updateScrollToTop()
       }
 
       // 清理连续脚注之间的逗号等分隔符

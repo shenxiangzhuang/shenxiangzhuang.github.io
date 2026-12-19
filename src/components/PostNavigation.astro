@@ -30,7 +30,7 @@ const newerDate = newerPost
     href={olderPost ? `/blog/${olderPost.id}#post-title` : '#'}
     class={cn(
       buttonVariants({ variant: 'outline' }),
-      'group relative min-h-20 w-full min-w-0 justify-start overflow-hidden rounded-xl px-4 py-2.5 whitespace-normal hover:-translate-y-0.5 hover:shadow-sm',
+      'group relative h-auto! min-h-20 w-full min-w-0 justify-start overflow-hidden rounded-xl px-4 py-2.5 whitespace-normal! hover:-translate-y-0.5 hover:shadow-sm',
       !olderPost && 'pointer-events-none opacity-50 cursor-not-allowed',
     )}
     aria-disabled={!olderPost}
@@ -79,7 +79,7 @@ const newerDate = newerPost
         href={parentPost ? `/blog/${parentPost.id}#post-title` : '#'}
         class={cn(
           buttonVariants({ variant: 'outline' }),
-          'group min-h-20 w-full min-w-0 rounded-xl px-4 py-2.5 whitespace-normal hover:-translate-y-0.5 hover:shadow-sm',
+          'group h-auto! min-h-20 w-full min-w-0 rounded-xl px-4 py-2.5 whitespace-normal! hover:-translate-y-0.5 hover:shadow-sm',
           !parentPost && 'pointer-events-none cursor-not-allowed opacity-50',
         )}
       >
@@ -105,7 +105,7 @@ const newerDate = newerPost
     href={newerPost ? `/blog/${newerPost.id}#post-title` : '#'}
     class={cn(
       buttonVariants({ variant: 'outline' }),
-      'bg-muted/30 group relative min-h-20 w-full min-w-0 justify-end overflow-hidden rounded-xl px-4 py-2.5 whitespace-normal hover:-translate-y-0.5 hover:bg-muted/60 hover:shadow-sm',
+      'bg-muted/30! group relative h-auto! min-h-20 w-full min-w-0 justify-end overflow-hidden rounded-xl px-4 py-2.5 whitespace-normal! hover:-translate-y-0.5 hover:bg-muted/60! hover:shadow-sm',
       !newerPost && 'pointer-events-none opacity-50 cursor-not-allowed',
     )}
     aria-disabled={!newerPost}

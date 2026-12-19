@@ -13,11 +13,12 @@ const {
   noindex = false,
 } = Astro.props
 const image = new URL('/static/1200x630.png', Astro.site)
+const canonicalUrl = new URL(Astro.url.pathname, SITE.href)
 ---
 
 <title>{`${title} | ${SITE.title}`}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={SITE.href} />
+<link rel="canonical" href={canonicalUrl.href} />
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 
 <meta property="og:title" content={title} />

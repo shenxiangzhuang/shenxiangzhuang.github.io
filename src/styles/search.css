@@ -19,6 +19,11 @@
   --pf-result-excerpt-font-size: 14px;
 }
 
+:root[data-theme='dark'] {
+  --pf-modal-backdrop: rgba(0, 0, 0, 0.7);
+  --pf-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
 /* Match the compact header while retaining the official trigger and shortcut. */
 pagefind-modal-trigger {
   display: inline-flex;
@@ -40,7 +45,15 @@ pagefind-modal .pf-input {
   }
 }
 
+pagefind-modal dialog.pf-modal {
+  border: 1px solid var(--border) !important;
+}
+
 @media (max-width: 640px) {
+  pagefind-modal dialog.pf-modal[open] {
+    border: 0 !important;
+  }
+
   pagefind-modal-trigger {
     width: 32px;
     height: 32px;

@@ -24,17 +24,16 @@ import Favicons from './Favicons.astro'
 
   <meta
     name="theme-color"
-    content="#121212"
+    content="#0a0a0a"
     media="(prefers-color-scheme: dark)"
   />
   <meta
     name="theme-color"
-    content="#121212"
+    content="#ffffff"
     media="(prefers-color-scheme: light)"
   />
 
   <link rel="sitemap" href="/sitemap-index.xml" />
-  <link rel="manifest" href="/site.webmanifest" />
   <link
     rel="alternate"
     type="application/rss+xml"
@@ -70,7 +69,9 @@ import Favicons from './Favicons.astro'
         overlay = null
         el.addEventListener('animationend', () => el.remove(), { once: true })
         // Fallback removal in case animationend doesn't fire
-        setTimeout(() => { if (el.parentNode) el.remove() }, 300)
+        setTimeout(() => {
+          if (el.parentNode) el.remove()
+        }, 300)
       }
 
       function clearTimer() {
