@@ -265,16 +265,18 @@
       border-top-color: var(--foreground);
     }
 
-    :where(a[data-footnote-ref][data-tooltip]):not(
-        :where(.not-prose, .not-prose *)
-      ):hover::after {
-      @apply -translate-x-1/2 translate-y-0 opacity-100;
-    }
+    @media (hover: hover) and (pointer: fine) {
+      :where(a[data-footnote-ref][data-tooltip]):not(
+          :where(.not-prose, .not-prose *)
+        ):hover::after {
+        @apply -translate-x-1/2 translate-y-0 opacity-100;
+      }
 
-    :where(a[data-footnote-ref][data-tooltip]):not(
-        :where(.not-prose, .not-prose *)
-      ):hover::before {
-      @apply opacity-100;
+      :where(a[data-footnote-ref][data-tooltip]):not(
+          :where(.not-prose, .not-prose *)
+        ):hover::before {
+        @apply opacity-100;
+      }
     }
 
     /* 底部脚注区域 */
@@ -360,6 +362,24 @@
   filter: invert(1);
 }
 
+[data-theme='dark']
+  .prose
+  :where(a[data-footnote-ref][data-tooltip]):not(
+    :where(.not-prose, .not-prose *)
+  )::after {
+  background-color: var(--muted);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+}
+
+[data-theme='dark']
+  .prose
+  :where(a[data-footnote-ref][data-tooltip]):not(
+    :where(.not-prose, .not-prose *)
+  )::before {
+  border-top-color: var(--muted);
+}
+
 /* MathJax SVG uses currentColor in both themes. Keep wide equations scrollable. */
 .prose mjx-container[display='true'] {
   /* MathJax also sets this minimum on the SVG, which scrolls inside. */
@@ -368,8 +388,32 @@
   text-align: center;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
   padding-block: 0.5rem;
   margin-block: 1.5rem;
+  background:
+    linear-gradient(to right, var(--background) 30%, transparent) left center,
+    linear-gradient(to left, var(--background) 30%, transparent) right center,
+    radial-gradient(
+        farthest-side at 0 50%,
+        oklch(from var(--foreground) l c h / 0.16),
+        transparent
+      )
+      left center,
+    radial-gradient(
+        farthest-side at 100% 50%,
+        oklch(from var(--foreground) l c h / 0.16),
+        transparent
+      )
+      right center;
+  background-repeat: no-repeat;
+  background-size:
+    28px 100%,
+    28px 100%,
+    10px 100%,
+    10px 100%;
+  background-attachment: local, local, scroll, scroll;
 }
 
 .prose mjx-container {

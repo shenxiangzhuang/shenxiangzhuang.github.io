@@ -327,7 +327,10 @@ export async function getTOCSections(postId: string): Promise<TOCSection[]> {
 
   const sections: TOCSection[] = []
 
-  const { headings: parentHeadings } = await render(parentPost)
+  const { headings: rawParentHeadings } = await render(parentPost)
+  const parentHeadings = rawParentHeadings.filter(
+    (heading) => heading.slug !== 'footnote-label',
+  )
   if (parentHeadings.length > 0) {
     sections.push({
       type: 'parent',
@@ -342,7 +345,10 @@ export async function getTOCSections(postId: string): Promise<TOCSection[]> {
 
   const subposts = await getSubpostsForParent(parentId)
   for (const subpost of subposts) {
-    const { headings: subpostHeadings } = await render(subpost)
+    const { headings: rawSubpostHeadings } = await render(subpost)
+    const subpostHeadings = rawSubpostHeadings.filter(
+      (heading) => heading.slug !== 'footnote-label',
+    )
     const anchor = getSubpostAnchor(subpost.id)
     if (subpostHeadings.length > 0) {
       sections.push({

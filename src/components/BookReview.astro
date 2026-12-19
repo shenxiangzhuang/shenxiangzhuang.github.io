@@ -523,17 +523,26 @@ const fallbackLogoGray = cover
         .querySelector('.book-review-lightbox-close')
         ?.addEventListener('click', close)
 
-      document.addEventListener('keydown', (event) => {
-        if (
-          event.key === 'Escape' &&
-          lightbox.getAttribute('aria-hidden') === 'false'
-        ) {
-          close()
-        }
-      })
-
       return lightbox
     }
+
+    const closeActiveLightbox = () => {
+      const lightbox = document.querySelector<HTMLElement>(
+        '[data-book-review-lightbox]',
+      )
+      if (lightbox?.getAttribute('aria-hidden') === 'false') {
+        lightbox.setAttribute('aria-hidden', 'true')
+      }
+      document.body.style.removeProperty('overflow')
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeActiveLightbox()
+      }
+    })
+
+    document.addEventListener('astro:before-swap', closeActiveLightbox)
 
     document.addEventListener('click', (event) => {
       const trigger = (event.target as Element | null)?.closest<HTMLElement>(

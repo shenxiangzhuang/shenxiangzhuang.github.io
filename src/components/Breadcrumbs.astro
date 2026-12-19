@@ -19,7 +19,11 @@ const { items } = Astro.props
     class="text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm break-words sm:gap-2.5"
   >
     <li class="inline-flex items-center gap-1.5">
-      <a href="/" class="hover:text-foreground transition-colors">
+      <a
+        href="/"
+        aria-label="首页"
+        class="hover:text-foreground transition-colors"
+      >
         <Icon name="lucide:home" class="size-4 shrink-0" />
       </a>
     </li>

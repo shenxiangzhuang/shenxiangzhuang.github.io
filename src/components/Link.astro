@@ -10,13 +10,18 @@ interface Props {
 }
 
 const { href, external, class: className, underline, ...rest } = Astro.props
+const hasDisplayClass =
+  /(?:^|\s)(?:hidden|block|inline|inline-block|flex|inline-flex|grid|contents)(?:!)?(?:\s|$)/.test(
+    className ?? '',
+  )
 ---
 
 <a
   href={href}
   target={external ? '_blank' : '_self'}
   class={cn(
-    'inline-block transition-colors duration-300 ease-in-out',
+    !hasDisplayClass && 'inline-block',
+    'transition-colors duration-300 ease-in-out',
     underline &&
       'underline decoration-muted-foreground underline-offset-[3px] hover:decoration-foreground',
     className,

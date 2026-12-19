@@ -14,10 +14,19 @@ const {
   ...attrs
 } = Astro.props
 const iconName = name.replace(/^lucide:/, '')
+const hasDisplayClass =
+  /(?:^|\s)(?:hidden|block|inline|inline-block|flex|inline-flex|grid|contents)(?:!)?(?:\s|$)/.test(
+    classValue ?? '',
+  )
+const hasSizeClass = /(?:^|\s)(?:size-|w-|h-)/.test(classValue ?? '')
 ---
 
 <svg
-  class={cn('inline-block size-4', classValue)}
+  class={cn(
+    !hasDisplayClass && 'inline-block',
+    !hasSizeClass && 'size-4',
+    classValue,
+  )}
   aria-hidden={title ? undefined : 'true'}
   role={title ? 'img' : undefined}
   focusable="false"

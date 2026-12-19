@@ -13,7 +13,7 @@ import Icon from '@/components/Icon.astro'
   })}
 >
   <Icon name="lucide:sun" class="size-4 dark:hidden" />
-  <Icon name="lucide:moon" class="absolute hidden size-4 dark:block" />
+  <Icon name="lucide:moon" class="hidden size-4 dark:block" />
   <span class="sr-only">Toggle theme</span>
 </button>
 
@@ -28,11 +28,23 @@ import Icon from '@/components/Icon.astro'
     })()
 
     document.documentElement.setAttribute('data-theme', theme)
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) =>
+        meta.setAttribute('content', theme === 'dark' ? '#0a0a0a' : '#ffffff'),
+      )
     window.localStorage.setItem('theme', theme)
   })()
 </script>
 
 <script>
+  function syncThemeColor(theme: string) {
+    const color = theme === 'dark' ? '#0a0a0a' : '#ffffff'
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.setAttribute('content', color))
+  }
+
   function handleToggleClick() {
     const element = document.documentElement
     const currentTheme = element.getAttribute('data-theme')
@@ -40,6 +52,7 @@ import Icon from '@/components/Icon.astro'
 
     element.classList.add('[&_*]:transition-none')
     element.setAttribute('data-theme', newTheme)
+    syncThemeColor(newTheme)
     window.getComputedStyle(element).getPropertyValue('opacity')
 
     requestAnimationFrame(() => {
@@ -64,6 +77,7 @@ import Icon from '@/components/Icon.astro'
     element.classList.add('[&_*]:transition-none')
     window.getComputedStyle(element).getPropertyValue('opacity')
     element.setAttribute('data-theme', storedTheme)
+    syncThemeColor(storedTheme)
 
     requestAnimationFrame(() => {
       element.classList.remove('[&_*]:transition-none')
