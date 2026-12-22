@@ -1,15 +1,58 @@
-export const normalize = (value) =>
+export type RawSearchSection = [id: string, heading: string, text: string]
+
+export interface RawSearchDocument {
+  u: string
+  t: string
+  d?: string
+  s?: RawSearchSection[]
+}
+
+export interface SearchSubResult {
+  title: string
+  url: string
+  excerpt: string
+  locations: number[]
+}
+
+export interface SearchResultData {
+  url: string
+  meta: {
+    title: string
+    date?: string
+  }
+  content: string
+  excerpt: string
+  sub_results: SearchSubResult[]
+}
+
+export interface SearchResultEntry {
+  id: string
+  score?: number
+  dataSync: () => SearchResultData
+  data: () => Promise<SearchResultData>
+}
+
+export interface SearchResponse {
+  results: SearchResultEntry[]
+  unfilteredResultCount: number
+}
+
+export interface SearchEngine {
+  search: (query: string | null | undefined) => SearchResponse
+}
+
+export const normalize = (value: string): string =>
   value
     .normalize('NFKC')
     .toLowerCase()
     .replace(/\u200b/g, '')
 
 // Keep continuous Chinese phrases intact; separate Latin words without splitting letters.
-export const queryTerms = (query) =>
+export const queryTerms = (query: string): string[] =>
   normalize(query).match(/\p{Script=Han}+|[^\p{Script=Han}\s\p{P}\p{S}]+/gu) ??
   []
 
-const ESCAPE_HTML = {
+const ESCAPE_HTML: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
   '>': '&gt;',
@@ -17,10 +60,14 @@ const ESCAPE_HTML = {
   "'": '&#39;',
 }
 
-const escapeHtml = (value) =>
-  value.replace(/[&<>"']/g, (char) => ESCAPE_HTML[char])
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (char) => ESCAPE_HTML[char] ?? char)
 
-const countOccurrences = (haystack, needle, maxCount = 32) => {
+const countOccurrences = (
+  haystack: string,
+  needle: string,
+  maxCount = 32,
+): number => {
   if (!needle) return 0
   let count = 0
   let pos = 0
@@ -32,17 +79,21 @@ const countOccurrences = (haystack, needle, maxCount = 32) => {
   return count
 }
 
-const isLatinWordChar = (char) => /[0-9A-Za-z_]/.test(char)
+const isLatinWordChar = (char: string): boolean => /[0-9A-Za-z_]/.test(char)
 
 // Map each normalized character back to its original UTF-16 offset so NFKC/case-folded
 // highlights line up with the original text even when NFKC expands characters.
-function buildNormMap(raw) {
+function buildNormMap(raw: string): {
+  norm: string
+  starts: number[]
+  ends: number[]
+} {
   let norm = ''
-  const starts = []
-  const ends = []
+  const starts: number[] = []
+  const ends: number[] = []
   let i = 0
   while (i < raw.length) {
-    const code = raw.codePointAt(i)
+    const code = raw.codePointAt(i) ?? 0
     const step = code > 0xffff ? 2 : 1
     const rawChar = raw.slice(i, i + step)
     const folded = normalize(rawChar)
@@ -56,10 +107,10 @@ function buildNormMap(raw) {
   return { norm, starts, ends }
 }
 
-function highlightSnippet(raw, terms) {
+function highlightSnippet(raw: string, terms: string[]): string {
   if (!raw) return ''
   const { norm, starts, ends } = buildNormMap(raw)
-  const ranges = []
+  const ranges: Array<[number, number]> = []
   for (let t = 0; t < terms.length; t++) {
     const term = terms[t]
     if (!term) continue
@@ -76,7 +127,7 @@ function highlightSnippet(raw, terms) {
   if (!ranges.length) return escapeHtml(raw)
 
   ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1])
-  const merged = [ranges[0]]
+  const merged: Array<[number, number]> = [ranges[0]]
   for (let i = 1; i < ranges.length; i++) {
     const prev = merged[merged.length - 1]
     const cur = ranges[i]
@@ -99,14 +150,17 @@ function highlightSnippet(raw, terms) {
   return html
 }
 
-function pickBestWindow(raw, normText, terms, maxLen = 130) {
+function pickBestWindow(
+  raw: string,
+  normText: string,
+  terms: string[],
+  maxLen = 130,
+): string {
   const flat = raw.replace(/\s+/g, ' ').trim()
   if (!flat) return ''
   if (flat.length <= maxLen) return flat
 
-  // Locate earliest match for each term, and pick the anchor with the highest
-  // count of distinct query terms inside a sliding window.
-  const anchors = []
+  const anchors: number[] = []
   for (let t = 0; t < terms.length; t++) {
     const idx = normText.indexOf(terms[t])
     if (idx !== -1) anchors.push(idx)
@@ -134,14 +188,12 @@ function pickBestWindow(raw, normText, terms, maxLen = 130) {
     }
   }
 
-  // Approximate offset in `flat` using proportional mapping if lengths differ slightly.
   const ratio = normText.length > 0 ? flat.length / normText.length : 1
   const center = Math.min(flat.length, Math.round(bestAnchor * ratio))
   let start = Math.max(0, center - 32)
   let end = Math.min(flat.length, start + maxLen)
   if (end - start < maxLen) start = Math.max(0, end - maxLen)
 
-  // Snap gently to word boundaries so Latin words aren't sliced mid-word.
   if (start > 0) {
     let adjusted = start
     while (
@@ -170,29 +222,52 @@ function pickBestWindow(raw, normText, terms, maxLen = 130) {
   return `${prefix}${flat.slice(start, end).trim()}${suffix}`
 }
 
-function buildExcerpt(raw, normText, terms) {
+function buildExcerpt(raw: string, normText: string, terms: string[]): string {
   const snippet = pickBestWindow(raw, normText, terms)
   return highlightSnippet(snippet, terms)
 }
 
-export function createSearchEngine(rawDocs) {
-  const docs = rawDocs.map((raw) => {
+interface IndexedSection {
+  id: string
+  heading: string
+  text: string
+  normHeading: string
+  normText: string
+  normSection: string
+}
+
+interface IndexedDocument {
+  url: string
+  title: string
+  date?: string
+  normTitle: string
+  normBody: string
+  normFull: string
+  bodyLength: number
+  sections: IndexedSection[]
+  contentCache: string | null
+}
+
+export function createSearchEngine(rawDocs: RawSearchDocument[]): SearchEngine {
+  const docs: IndexedDocument[] = rawDocs.map((raw) => {
     const url = raw.u
     const title = raw.t ?? ''
     const date = raw.d
     const normTitle = normalize(title)
-    const sections = (raw.s ?? []).map(([id, heading, text]) => {
-      const normHeading = normalize(heading)
-      const normText = normalize(text)
-      return {
-        id,
-        heading,
-        text,
-        normHeading,
-        normText,
-        normSection: normHeading ? `${normHeading}\n${normText}` : normText,
-      }
-    })
+    const sections: IndexedSection[] = (raw.s ?? []).map(
+      ([id, heading, text]) => {
+        const normHeading = normalize(heading)
+        const normText = normalize(text)
+        return {
+          id,
+          heading,
+          text,
+          normHeading,
+          normText,
+          normSection: normHeading ? `${normHeading}\n${normText}` : normText,
+        }
+      },
+    )
     const normBody = sections.map((s) => s.normSection).join('\n')
     const normFull = normBody ? `${normTitle}\n${normBody}` : normTitle
     return {
@@ -208,7 +283,7 @@ export function createSearchEngine(rawDocs) {
     }
   })
 
-  const getContent = (doc) => {
+  const getContent = (doc: IndexedDocument): string => {
     if (doc.contentCache === null) {
       doc.contentCache = doc.sections
         .map((s) => (s.heading ? `${s.heading}\n${s.text}` : s.text))
@@ -218,12 +293,20 @@ export function createSearchEngine(rawDocs) {
     return doc.contentCache
   }
 
-  const buildResultData = (doc, terms) => {
-    const meta = { title: doc.title }
+  const buildResultData = (
+    doc: IndexedDocument,
+    terms: string[],
+  ): SearchResultData => {
+    const meta: { title: string; date?: string } = { title: doc.title }
     if (doc.date) meta.date = doc.date
 
-    const allSubResults = []
-    let bestRootSection = null
+    const allSubResults: Array<{
+      index: number
+      section: IndexedSection
+      distinctHits: number
+      weight: number
+    }> = []
+    let bestRootSection: IndexedSection | null = null
     let bestRootHits = -1
     let bestRootCount = -1
 
@@ -266,7 +349,6 @@ export function createSearchEngine(rawDocs) {
       }
     }
 
-    // Prefer sections that contain all query terms when multi-term queries match within a section.
     const fullSectionMatches =
       terms.length > 1
         ? allSubResults.filter((sr) => sr.distinctHits === terms.length)
@@ -283,16 +365,20 @@ export function createSearchEngine(rawDocs) {
             .slice(0, 3)
             .sort((a, b) => a.index - b.index)
 
-    const chosenSubResults = topSubs.map(({ section, weight }) => {
-      const excerptSource = section.text || section.heading
-      const excerptNorm = section.text ? section.normText : section.normHeading
-      return {
-        title: section.heading,
-        url: `${doc.url}#${section.id}`,
-        excerpt: buildExcerpt(excerptSource, excerptNorm, terms),
-        locations: new Array(weight).fill(0),
-      }
-    })
+    const chosenSubResults: SearchSubResult[] = topSubs.map(
+      ({ section, weight }) => {
+        const excerptSource = section.text || section.heading
+        const excerptNorm = section.text
+          ? section.normText
+          : section.normHeading
+        return {
+          title: section.heading,
+          url: `${doc.url}#${section.id}`,
+          excerpt: buildExcerpt(excerptSource, excerptNorm, terms),
+          locations: new Array<number>(weight).fill(0),
+        }
+      },
+    )
 
     let excerpt = ''
     if (bestRootSection) {
@@ -317,10 +403,10 @@ export function createSearchEngine(rawDocs) {
     }
   }
 
-  const search = (query) => {
+  const search = (query: string | null | undefined): SearchResponse => {
     if (query === null || query === undefined) {
-      const results = docs.map((doc) => {
-        let cached = null
+      const results: SearchResultEntry[] = docs.map((doc) => {
+        let cached: SearchResultData | null = null
         const dataSync = () => (cached ??= buildResultData(doc, []))
         return {
           id: doc.url,
@@ -338,12 +424,11 @@ export function createSearchEngine(rawDocs) {
 
     const joinedQuery = terms.join(' ')
     const compactQuery = terms.join('')
-    const matched = []
+    const matched: Array<{ doc: IndexedDocument; score: number }> = []
 
     for (let i = 0; i < docs.length; i++) {
       const doc = docs[i]
 
-      // Fast literal verification: every term must appear in title or body.
       let allMatch = true
       for (let t = 0; t < terms.length; t++) {
         if (!doc.normFull.includes(terms[t])) {
@@ -375,13 +460,11 @@ export function createSearchEngine(rawDocs) {
           score += 500
         }
         score += titleCount * 80
-        // Prefer concise titles when query matches the title with equal frequency.
         score += 120 / Math.max(4, doc.normTitle.length)
       } else if (titleHits > 0) {
         score += titleHits * 120 + titleCount * 30
       }
 
-      // Heading and co-occurrence boost across sections.
       let headingHits = 0
       let sameSectionBoost = 0
       for (let s = 0; s < doc.sections.length; s++) {
@@ -399,7 +482,6 @@ export function createSearchEngine(rawDocs) {
 
       score += Math.min(headingHits, 8) * 18
       score += sameSectionBoost
-      // Mild length-normalized sublinear TF so focused articles rank cleanly.
       const lenNorm = Math.pow(Math.max(doc.bodyLength, 250), 0.15)
       score += (Math.log1p(bodyCount) * 28) / lenNorm
 
@@ -410,8 +492,8 @@ export function createSearchEngine(rawDocs) {
       (a, b) => b.score - a.score || a.doc.url.localeCompare(b.doc.url),
     )
 
-    const results = matched.map(({ doc, score }) => {
-      let cached = null
+    const results: SearchResultEntry[] = matched.map(({ doc, score }) => {
+      let cached: SearchResultData | null = null
       const dataSync = () => (cached ??= buildResultData(doc, terms))
       return {
         id: doc.url,
