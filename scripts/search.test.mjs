@@ -1,93 +1,70 @@
 import assert from 'node:assert/strict'
-import { after, before, test } from 'node:test'
+import { before, test } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
-import { createInstance } from '../public/search/pagefind.js'
+import { createSearchEngine } from '../src/lib/search-engine.ts'
 
 // Run against the built blog search index (dist/search/index.json), not mocked data.
-const originalFetch = globalThis.fetch
-let search
+let engine
 
 before(async () => {
-  globalThis.fetch = async (url) => {
-    const pathname = new URL(url, 'http://localhost').pathname
-    try {
-      const body = await readFile(
-        new URL(`../dist${pathname}`, import.meta.url),
-      )
-      return new Response(body, {
-        status: 200,
-        headers: { 'content-type': 'application/json; charset=utf-8' },
-      })
-    } catch {
-      return new Response('Not Found', { status: 404 })
-    }
-  }
-  search = createInstance({ indexUrl: 'http://localhost/search/index.json' })
-  await search.init()
-})
-
-after(async () => {
-  await search?.destroy()
-  globalThis.fetch = originalFetch
-})
-
-const titles = async (query) => {
-  const response = await search.search(query)
-  return Promise.all(
-    response.results.map(async (result) => (await result.data()).meta.title),
+  const raw = await readFile(
+    new URL('../dist/search/index.json', import.meta.url),
+    'utf8',
   )
-}
-
-test('Chinese short term ranks its matching title first', async () => {
-  assert.equal((await titles('无双'))[0], '寻找无双')
+  const payload = JSON.parse(raw)
+  engine = createSearchEngine(payload.docs ?? [])
 })
 
-test('long Chinese terms match complete phrases, not a shorter prefix', async () => {
-  assert.equal(
-    (await titles('最大似然估计'))[0],
-    '最大似然估计与经验风险最小化',
-  )
-  const results = await titles('统计学习')
+const titles = (query) =>
+  engine.search(query).results.map((result) => result.dataSync().meta.title)
+
+test('Chinese short term ranks its matching title first', () => {
+  assert.equal(titles('无双')[0], '寻找无双')
+})
+
+test('long Chinese terms match complete phrases, not a shorter prefix', () => {
+  assert.equal(titles('最大似然估计')[0], '最大似然估计与经验风险最小化')
+  const results = titles('统计学习')
   assert.ok(results.includes('最大似然估计与经验风险最小化'))
   assert.ok(!results.includes('考研杂记'))
 })
 
-test('mixed Chinese and English work with and without spaces', async () => {
+test('mixed Chinese and English work with and without spaces', () => {
   for (const query of ['Python 中文', '中文Python', 'PYTHON中文']) {
-    assert.equal((await titles(query))[0], 'zhplot: 让 Python 中文做图变得简单')
+    assert.equal(titles(query)[0], 'zhplot: 让 Python 中文做图变得简单')
   }
 })
 
-test('unknown Chinese, English, and mixed terms return no results', async () => {
+test('unknown Chinese, English, and mixed terms return no results', () => {
   for (const query of [
     '好家伙',
     '无双不存在词',
     'Pythonzznonexistent',
     'Python 火星量子锅铲',
   ]) {
-    assert.deepEqual(await titles(query), [], query)
+    assert.deepEqual(titles(query), [], query)
   }
 })
 
-test('ordinary English search remains useful', async () => {
+test('ordinary English search remains useful', () => {
   assert.equal(
-    (await titles('Python'))[0],
+    titles('Python')[0],
     'Rust ♥️ Python: Rust 做底层实现的高效 Python 库',
   )
 })
 
-test('empty queries do not become match-all searches', async () => {
-  assert.deepEqual(await titles('   '), [])
+test('empty queries do not become match-all searches', () => {
+  assert.deepEqual(titles('   '), [])
 })
 
-test('all Chinese phrase matches contain the complete phrase with full highlights', async () => {
-  const response = await search.search('机器学习')
+test('all Chinese phrase matches contain the complete phrase with full highlights', () => {
+  const response = engine.search('机器学习')
   assert.ok(response.results.length > 0)
   let highlightedFullPhrase = false
   let hasSubResultAnchor = false
   for (const result of response.results) {
-    const data = await result.data()
+    const data = result.dataSync()
     assert.ok(
       `${data.meta.title}\n${data.content}`.includes('机器学习'),
       data.meta.title,
@@ -105,7 +82,6 @@ test('all Chinese phrase matches contain the complete phrase with full highlight
 })
 
 test('incremental typing queries stay in single-digit milliseconds', () => {
-  assert.equal(search.isReady(), true)
   const queries = [
     'p',
     'py',
@@ -121,8 +97,7 @@ test('incremental typing queries stay in single-digit milliseconds', () => {
   ]
   for (const query of queries) {
     const start = performance.now()
-    const response = search.searchSync(query)
-    assert.ok(response)
+    const response = engine.search(query)
     for (const item of response.results.slice(0, 8)) {
       item.dataSync()
     }

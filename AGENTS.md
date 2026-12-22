@@ -57,8 +57,8 @@ pnpm prettier       # 格式化所有文件
 
 - 桌面和手机统一使用 Pagefind 官方 Component UI 搜索弹窗，入口在 `NavSearch.astro`，弹窗和 Astro 页面切换适配在 `SearchModal.astro`。支持 ⌘K / Ctrl+K；手机入口仅显示图标。`src/styles/search.css` 将官方 CSS 变量映射到站点主题，随 `data-theme` 切换。搜索结果按文章分组，以细分隔线区分文章；章节使用缩进、左侧细线和较小字号，不使用独立卡片边框或装饰图标，保留键盘焦点提示与至少 44px 的章节点击区域。
 - `/search?q=关键词` 保留为兼容入口，进入后自动打开同一弹窗并同步输入框与搜索结果；结果不截断，首屏结果同帧即时渲染，其余结果按需懒加载。
-- 构建时由 `src/plugins/search-index.ts` 遍历启用 `pagefind`（无 `data-pagefind-ignore`）的页面，提取标题、日期与章节正文生成单文件索引 `dist/search/index.json`（开发模式同步从 `dist/search/index.json` 提供）。`public/search/pagefind.js` 实现了 Component UI 所需的搜索接口，单次拉取并在会话内常驻内存；`SearchModal.astro` 在页面空闲及触发按钮悬停/按下时提前预加载索引。
-- `public/search/relevance.js` 在内存中同步完成完整词匹配、排序、章节匹配与 `<mark>` 摘要高亮：连续中文作为一个词组，中英文交界、空格和标点分开，所有词都须出现在标题或正文中；标题包含全部查询词的结果优先，英文忽略大小写。
+- 构建时由 `src/plugins/search-index.ts` 遍历启用 `pagefind`（无 `data-pagefind-ignore`）的页面，提取标题、日期与章节正文生成单文件索引 `dist/search/index.json`（开发模式同步从 `dist/search/index.json` 提供）。`src/lib/search-engine.ts` 随 `SearchModal.astro` 直接打入带内容哈希的 Vite bundle，通过带构建版本号的 `/search/index.json?v=...` 单次拉取索引并常驻内存，彻底避免未哈希外部脚本的浏览器/CDN 缓存失配；在页面空闲及触发按钮悬停/按下时提前预加载。
+- `src/lib/search-engine.ts` 在内存中同步完成完整词匹配、排序、章节匹配与 `<mark>` 摘要高亮：连续中文作为一个词组，中英文交界、空格和标点分开，所有词都须出现在标题或正文中；标题包含全部查询词的结果优先，英文忽略大小写。
 - `pnpm build && pnpm test:search` （CI 同样执行）使用构建后的真实索引验证中文短词、长词、中英混合、不存在词、英文、空查询、摘要高亮、章节锚点以及毫秒级输入响应。
 - Component UI 固定为 1.6.0，使用其输入法按键保护和组件卸载清理；额外拦截组合输入期间的中间 input 事件，选字结束或普通输入时跳过防抖直接同步触发内存搜索，索引就绪后不触发 `loading` 清屏与骨架屏闪烁，实现随输入毫秒级更新。搜索结果链接使用 Astro 的站内导航，切页前关闭弹窗。
 

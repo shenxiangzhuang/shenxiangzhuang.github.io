@@ -1,5 +1,9 @@
-<pagefind-config bundle-path="/search/" lang="zh-CN"></pagefind-config>
-<pagefind-modal data-pagefind-ignore>
+---
+const searchIndexUrl = `/search/index.json?v=${Date.now().toString(36)}`
+---
+
+<pagefind-config lang="zh-CN"></pagefind-config>
+<pagefind-modal data-pagefind-ignore data-search-index={searchIndexUrl}>
   <pagefind-modal-header>
     <pagefind-input placeholder="搜索文章"></pagefind-input>
   </pagefind-modal-header>
@@ -14,14 +18,14 @@
 
 <script>
   import {
+    createSearchEngine,
+    type RawSearchDocument,
+    type SearchEngine,
+  } from '@/lib/search-engine'
+  import {
     getInstanceManager,
     type PagefindModal,
   } from '@pagefind/component-ui'
-
-  type InstantBackend = {
-    isReady?: () => boolean
-    searchSync?: (term: string | null) => unknown
-  }
 
   type ResultItemHandle = {
     cleanup?: () => void
@@ -38,12 +42,13 @@
   }
 
   type InternalInstance = {
-    __pagefind__?: InstantBackend | null
+    __pagefind__?: unknown
     __searchID__: number
     faceted?: boolean
     searchResult?: unknown
     triggerLoad: () => Promise<void>
     triggerSearch: (term: string) => void
+    __load__: () => Promise<void>
     __dispatch__: (event: string, ...args: unknown[]) => void
     __search__: (
       term: string,
@@ -52,6 +57,11 @@
   }
 
   const EAGER_RESULT_COUNT = 8
+
+  const getModal = () => document.querySelector<PagefindModal>('pagefind-modal')
+
+  const getSearchIndexUrl = () =>
+    getModal()?.getAttribute('data-search-index') || '/search/index.json'
 
   const isSearchInput = (
     target: EventTarget | null,
@@ -71,12 +81,50 @@
     }
   }
 
+  let engine: SearchEngine | null = null
+  let loadPromise: Promise<SearchEngine> | null = null
+
+  const loadEngine = (): Promise<SearchEngine> => {
+    if (engine) return Promise.resolve(engine)
+    if (!loadPromise) {
+      const url = getSearchIndexUrl()
+      loadPromise = (async () => {
+        const response = await fetch(url)
+        if (!response.ok) {
+          throw new Error(`搜索索引加载失败 (${response.status})`)
+        }
+        const payload = (await response.json()) as {
+          docs?: RawSearchDocument[]
+        }
+        engine = createSearchEngine(payload.docs ?? [])
+        return engine
+      })().finally(() => {
+        loadPromise = null
+      })
+    }
+    return loadPromise
+  }
+
   const instance =
     getInstanceManager().getInstance() as unknown as InternalInstance
   const origTriggerSearch = instance.triggerSearch.bind(instance)
-  const origSearch = instance.__search__.bind(instance)
   const origDispatch = instance.__dispatch__.bind(instance)
   let composing = false
+
+  // Attach bundled backend directly so Component UI never fetches unhashed
+  // external JS adapters that can be stale in browser/CDN caches.
+  instance.__pagefind__ = {
+    filters: async () => ({}),
+    search: async (query: string | null) => (await loadEngine()).search(query),
+  }
+  instance.__load__ = async () => {
+    await loadEngine()
+  }
+  instance.triggerLoad = () =>
+    loadEngine().then(
+      () => undefined,
+      () => undefined,
+    )
 
   // Hydrate the first screen of results immediately inside the same frame's
   // microtask checkpoint so users never see skeleton placeholders flash.
@@ -87,27 +135,41 @@
     }
   }
 
-  // When the in-memory index is already loaded, execute searches synchronously
-  // without emitting a "loading" wipe so results update in place on every key.
-  instance.__search__ = (term: string, filters?: Record<string, unknown>) => {
-    const backend = instance.__pagefind__
-    if (backend?.isReady?.() && backend.searchSync) {
-      instance.__searchID__++
-      if ((!term || !term.length) && !instance.faceted) {
-        const empty = { results: [], unfilteredTotalCount: 0 }
-        instance.searchResult = empty
-        instance.__dispatch__('results', empty)
-        return
-      }
-      const searchTerm = term && term.length ? term : null
-      const results = backend.searchSync(searchTerm)
-      if (results) {
-        instance.searchResult = results
-        instance.__dispatch__('results', results)
-      }
+  // Run warm searches synchronously without a "loading" wipe; on cold start,
+  // track searchID cleanly and surface errors instead of hanging on "searching".
+  instance.__search__ = (term: string) => {
+    const thisSearch = ++instance.__searchID__
+    if ((!term || !term.length) && !instance.faceted) {
+      const empty = { results: [], unfilteredTotalCount: 0 }
+      instance.searchResult = empty
+      instance.__dispatch__('results', empty)
       return
     }
-    return origSearch(term, filters)
+    const searchTerm = term && term.length ? term : null
+    if (engine) {
+      const results = engine.search(searchTerm)
+      instance.searchResult = results
+      instance.__dispatch__('results', results)
+      return
+    }
+
+    instance.__dispatch__('loading')
+    void loadEngine().then(
+      (loaded) => {
+        if (instance.__searchID__ !== thisSearch) return
+        const results = loaded.search(searchTerm)
+        instance.searchResult = results
+        instance.__dispatch__('results', results)
+      },
+      (error) => {
+        if (instance.__searchID__ !== thisSearch) return
+        instance.__dispatch__('error', {
+          type: 'search_index_failed',
+          message:
+            error instanceof Error ? error.message : '搜索索引加载失败，请重试',
+        })
+      },
+    )
   }
 
   // Guard against searches firing while an IME composition is active.
@@ -121,9 +183,9 @@
 
   const scheduleIdlePreload = () => {
     if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(preloadSearchIndex, { timeout: 2000 })
+      window.requestIdleCallback(preloadSearchIndex, { timeout: 1500 })
     } else {
-      window.setTimeout(preloadSearchIndex, 1000)
+      window.setTimeout(preloadSearchIndex, 800)
     }
   }
   scheduleIdlePreload()
@@ -184,8 +246,6 @@
     },
     true,
   )
-
-  const getModal = () => document.querySelector<PagefindModal>('pagefind-modal')
 
   const syncModalViewport = () => {
     const dialog = document.querySelector<HTMLDialogElement>(
