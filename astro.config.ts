@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config'
 
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
-import pagefind from 'astro-pagefind'
+import searchIndex from './src/plugins/search-index'
 
 import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark'
 import rehypeCitation from 'rehype-citation'
@@ -24,16 +24,7 @@ export default defineConfig({
   site: 'https://mathewshen.me',
   base: '/',
   compressHTML: true,
-  integrations: [
-    mdx(),
-    sitemap(),
-    pagefind({
-      indexConfig: {
-        forceLanguage: 'zh',
-        rootSelector: 'body:not([data-pagefind-ignore])',
-      },
-    }),
-  ],
+  integrations: [mdx(), sitemap(), searchIndex()],
   prefetch: {
     defaultStrategy: 'viewport',
   },

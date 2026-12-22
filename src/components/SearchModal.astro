@@ -1,7 +1,7 @@
 <pagefind-config bundle-path="/search/" lang="zh-CN"></pagefind-config>
 <pagefind-modal data-pagefind-ignore>
   <pagefind-modal-header>
-    <pagefind-input debounce="120" placeholder="搜索文章"></pagefind-input>
+    <pagefind-input placeholder="搜索文章"></pagefind-input>
   </pagefind-modal-header>
   <pagefind-modal-body>
     <pagefind-summary></pagefind-summary>
@@ -18,40 +18,144 @@
     type PagefindModal,
   } from '@pagefind/component-ui'
 
+  type InstantBackend = {
+    isReady?: () => boolean
+    searchSync?: (term: string | null) => unknown
+  }
+
+  type ResultItemHandle = {
+    cleanup?: () => void
+    load?: () => Promise<void>
+  }
+
+  type PagefindResultsElement = HTMLElement & {
+    results?: ResultItemHandle[]
+  }
+
+  type PagefindInputElement = HTMLElement & {
+    searchID?: number
+    updateState?: (term: string) => void
+  }
+
+  type InternalInstance = {
+    __pagefind__?: InstantBackend | null
+    __searchID__: number
+    faceted?: boolean
+    searchResult?: unknown
+    triggerLoad: () => Promise<void>
+    triggerSearch: (term: string) => void
+    __dispatch__: (event: string, ...args: unknown[]) => void
+    __search__: (
+      term: string,
+      filters?: Record<string, unknown>,
+    ) => Promise<void> | void
+  }
+
+  const EAGER_RESULT_COUNT = 8
+
   const isSearchInput = (
     target: EventTarget | null,
   ): target is HTMLInputElement =>
     target instanceof HTMLInputElement &&
     Boolean(target.closest('pagefind-input'))
 
-  const instance = getInstanceManager().getInstance()
-  const triggerSearch = instance.triggerSearch.bind(instance)
+  const hydrateVisibleResults = () => {
+    const resultsEl =
+      document.querySelector<PagefindResultsElement>('pagefind-results')
+    const items = resultsEl?.results
+    if (!items?.length) return
+    const limit = Math.min(EAGER_RESULT_COUNT, items.length)
+    for (let i = 0; i < limit; i++) {
+      items[i]?.cleanup?.()
+      void items[i]?.load?.()
+    }
+  }
+
+  const instance =
+    getInstanceManager().getInstance() as unknown as InternalInstance
+  const origTriggerSearch = instance.triggerSearch.bind(instance)
+  const origSearch = instance.__search__.bind(instance)
+  const origDispatch = instance.__dispatch__.bind(instance)
   let composing = false
 
-  // A debounce started before composition can otherwise search uncommitted pinyin.
-  instance.triggerSearch = (term) => {
-    if (!composing) triggerSearch(term)
+  // Hydrate the first screen of results immediately inside the same frame's
+  // microtask checkpoint so users never see skeleton placeholders flash.
+  instance.__dispatch__ = (event: string, ...args: unknown[]) => {
+    origDispatch(event, ...args)
+    if (event === 'results') {
+      hydrateVisibleResults()
+    }
   }
+
+  // When the in-memory index is already loaded, execute searches synchronously
+  // without emitting a "loading" wipe so results update in place on every key.
+  instance.__search__ = (term: string, filters?: Record<string, unknown>) => {
+    const backend = instance.__pagefind__
+    if (backend?.isReady?.() && backend.searchSync) {
+      instance.__searchID__++
+      if ((!term || !term.length) && !instance.faceted) {
+        const empty = { results: [], unfilteredTotalCount: 0 }
+        instance.searchResult = empty
+        instance.__dispatch__('results', empty)
+        return
+      }
+      const searchTerm = term && term.length ? term : null
+      const results = backend.searchSync(searchTerm)
+      if (results) {
+        instance.searchResult = results
+        instance.__dispatch__('results', results)
+      }
+      return
+    }
+    return origSearch(term, filters)
+  }
+
+  // Guard against searches firing while an IME composition is active.
+  instance.triggerSearch = (term: string) => {
+    if (!composing) origTriggerSearch(term)
+  }
+
+  const preloadSearchIndex = () => {
+    void instance.triggerLoad()
+  }
+
+  const scheduleIdlePreload = () => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(preloadSearchIndex, { timeout: 2000 })
+    } else {
+      window.setTimeout(preloadSearchIndex, 1000)
+    }
+  }
+  scheduleIdlePreload()
+
   document.addEventListener('compositionstart', (event) => {
     if (isSearchInput(event.target)) {
       composing = true
     }
   })
 
-  // The official component handles IME keys; defer intermediate composition input too.
+  // Defer intermediate IME composition input; for committed input, bypass
+  // PagefindInput's debounce sleep and trigger an immediate synchronous search.
   document.addEventListener(
     'input',
     (event) => {
-      if (
-        event instanceof InputEvent &&
-        event.isComposing &&
-        isSearchInput(event.target)
-      ) {
+      if (!isSearchInput(event.target)) return
+      if (event instanceof InputEvent && event.isComposing) {
         event.stopImmediatePropagation()
+        return
       }
+      event.stopImmediatePropagation()
+      const inputEl = event.target
+      const inputComp = inputEl.closest<PagefindInputElement>('pagefind-input')
+      if (inputComp) {
+        if (typeof inputComp.searchID === 'number') inputComp.searchID++
+        inputComp.updateState?.(inputEl.value)
+      }
+      instance.triggerSearch(inputEl.value)
     },
     true,
   )
+
   document.addEventListener('compositionend', (event) => {
     if (isSearchInput(event.target)) {
       composing = false
@@ -65,6 +169,7 @@
       composing = false
     }
   })
+
   document.addEventListener(
     'close',
     (event) => {
@@ -98,12 +203,26 @@
   window.visualViewport?.addEventListener('resize', syncModalViewport)
   window.visualViewport?.addEventListener('scroll', syncModalViewport)
 
+  // Warm the search index before click completes when hovering or pressing the trigger.
+  const onTriggerIntent = (event: Event) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('pagefind-modal-trigger .pf-trigger-btn')
+    ) {
+      preloadSearchIndex()
+    }
+  }
+  document.addEventListener('pointerenter', onTriggerIntent, true)
+  document.addEventListener('pointerdown', onTriggerIntent, true)
+  document.addEventListener('focusin', onTriggerIntent, true)
+
   // Focus synchronously inside the click gesture so iOS Safari opens the keyboard.
   document.addEventListener('click', (event) => {
     if (
       event.target instanceof Element &&
       event.target.closest('pagefind-modal-trigger .pf-trigger-btn')
     ) {
+      preloadSearchIndex()
       syncModalViewport()
       getModal()
         ?.querySelector<HTMLInputElement>('pagefind-input input')
@@ -120,7 +239,15 @@
   const restoreSearchLink = () => {
     if (window.location.pathname.replace(/\/$/, '') !== '/search') return
     const query = new URLSearchParams(window.location.search).get('q') ?? ''
-    getInstanceManager().getInstance().triggerSearch(query)
+    const inputEl = getModal()?.querySelector<HTMLInputElement>(
+      'pagefind-input input',
+    )
+    const inputComp = inputEl?.closest<PagefindInputElement>('pagefind-input')
+    if (inputEl) {
+      inputEl.value = query
+      inputComp?.updateState?.(query)
+    }
+    instance.triggerSearch(query)
     getModal()?.open()
     syncModalViewport()
   }
