@@ -56,11 +56,11 @@ pnpm prettier       # 格式化所有文件
 ## 搜索说明
 
 - 桌面和手机统一使用 Pagefind 官方 Component UI 搜索弹窗，入口在 `NavSearch.astro`，弹窗和 Astro 页面切换适配在 `SearchModal.astro`。支持 ⌘K / Ctrl+K；手机入口仅显示图标。`src/styles/search.css` 将官方 CSS 变量映射到站点主题，随 `data-theme` 切换。搜索结果按文章分组，以细分隔线区分文章；章节使用缩进、左侧细线和较小字号，不使用独立卡片边框或装饰图标，保留键盘焦点提示与至少 44px 的章节点击区域。
-- `/search?q=关键词` 保留为兼容入口，进入后自动打开同一弹窗并搜索；结果由官方组件按需加载，不再截断为 6 / 12 条。
-- 索引语言为 `zh`，仅索引 Layout 中启用 `pagefind` 的页面。`public/search/pagefind.js` 是官方 API 的薄适配层：创建实例时短暂将 `<html lang>` 设为 `en`，避免中文短词（如“无双”）被拆开；索引和界面语言仍为中文。
-- `public/search/relevance.js` 对 Pagefind 候选结果做完整词校验，避免不存在词退回较短前缀：连续中文作为一个词组，中英文交界、空格和标点分开，所有词都须出现在标题或正文中；标题包含全部查询词的结果优先，其余保留 Pagefind 排序。英文忽略大小写。候选正文使用 Pagefind 片段缓存，结果计数在过滤后计算。
-- `pnpm build && pnpm test:search` （CI 同样执行）使用构建后的真实索引验证中文短词、长词、中英混合、不存在词、英文和空查询。
-- Component UI 固定为 1.6.0，使用其输入法按键保护和组件卸载清理；额外拦截组合输入期间的中间 input 事件，同时阻止选字前尚在防抖等待的查询读取未确认拼音，选字结束后交给官方组件搜索。搜索结果链接使用 Astro 的站内导航，切页前关闭弹窗。
+- `/search?q=关键词` 保留为兼容入口，进入后自动打开同一弹窗并同步输入框与搜索结果；结果不截断，首屏结果同帧即时渲染，其余结果按需懒加载。
+- 构建时由 `src/plugins/search-index.ts` 遍历启用 `pagefind`（无 `data-pagefind-ignore`）的页面，提取标题、日期与章节正文生成单文件索引 `dist/search/index.json`（开发模式同步从 `dist/search/index.json` 提供）。`public/search/pagefind.js` 实现了 Component UI 所需的搜索接口，单次拉取并在会话内常驻内存；`SearchModal.astro` 在页面空闲及触发按钮悬停/按下时提前预加载索引。
+- `public/search/relevance.js` 在内存中同步完成完整词匹配、排序、章节匹配与 `<mark>` 摘要高亮：连续中文作为一个词组，中英文交界、空格和标点分开，所有词都须出现在标题或正文中；标题包含全部查询词的结果优先，英文忽略大小写。
+- `pnpm build && pnpm test:search` （CI 同样执行）使用构建后的真实索引验证中文短词、长词、中英混合、不存在词、英文、空查询、摘要高亮、章节锚点以及毫秒级输入响应。
+- Component UI 固定为 1.6.0，使用其输入法按键保护和组件卸载清理；额外拦截组合输入期间的中间 input 事件，选字结束或普通输入时跳过防抖直接同步触发内存搜索，索引就绪后不触发 `loading` 清屏与骨架屏闪烁，实现随输入毫秒级更新。搜索结果链接使用 Astro 的站内导航，切页前关闭弹窗。
 
 ## 博客文章 Frontmatter
 
