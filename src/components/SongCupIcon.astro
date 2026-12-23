@@ -1,0 +1,65 @@
+---
+interface Props {
+  variant?: 'vessel' | 'icon'
+  class?: string
+}
+
+const { variant = 'icon', class: className } = Astro.props
+---
+
+{
+  variant === 'vessel' ? (
+    <svg
+      viewBox="0 0 38 28"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      class={className}
+    >
+      {/* 停杯水面椭圆涟漪（仅激活态浮现） */}
+      <ellipse
+        class="cup-water-ripple cup-water-ripple--outer"
+        cx="19"
+        cy="21.4"
+        rx="14.5"
+        ry="3.6"
+      />
+      <ellipse
+        class="cup-water-ripple cup-water-ripple--inner"
+        cx="19"
+        cy="21.4"
+        rx="10.2"
+        ry="2.5"
+      />
+      {/* 汝窑撇口素盏：圈足 + 弧腹 + 撇口 */}
+      <path
+        class="cup-ceramic-body"
+        d="M5.6 8.2C6.5 11.4 7.8 15.6 10.4 18.2C11.8 19.6 13.1 20.3 14.2 20.6L14.5 22.8C16.2 23.6 21.8 23.6 23.5 22.8L23.8 20.6C24.9 20.3 26.2 19.6 27.6 18.2C30.2 15.6 31.5 11.4 32.4 8.2Z"
+      />
+      {/* 盏腹一道极轻瓷光 */}
+      <path
+        class="cup-glaze-sheen"
+        d="M10.4 12.2C11.1 15.0 12.5 17.2 14.4 18.6"
+      />
+      {/* 3/4 微俯盏口 */}
+      <ellipse class="cup-ceramic-rim" cx="19" cy="8.2" rx="13.4" ry="3.5" />
+      {/* 盏中一泓天青茶汤（激活时轻盈满斟） */}
+      <ellipse class="cup-tea-fill" cx="19" cy="8.8" rx="9.8" ry="2.1" />
+    </svg>
+  ) : (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      class={className}
+    >
+      <ellipse cx="12" cy="7.4" rx="8.1" ry="2.4" />
+      <path d="M3.9 7.4C4.7 13.1 6.9 16.6 9.3 17.5l.3 2.1c1.3.7 3.5.7 4.8 0l.3-2.1c2.4-.9 4.6-4.4 5.4-10.1" />
+    </svg>
+  )
+}

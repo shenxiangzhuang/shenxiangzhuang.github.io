@@ -130,13 +130,169 @@ export async function getPostsByAuthor(
   )
 }
 
+export function getTagHref(tag: string): string {
+  return `/tags/${encodeURIComponent(tag)}`
+}
+
+export type TagPostMatch = {
+  post: CollectionEntry<'blog'>
+  directMatch: boolean
+  matchedSubposts: CollectionEntry<'blog'>[]
+}
+
+export type TagOverviewPost = {
+  id: string
+  href: string
+  title: string
+  description: string
+  date: string
+  year: number
+  tags: string[]
+  directMatch: boolean
+  matchedSubposts: {
+    id: string
+    href: string
+    title: string
+    date: string
+  }[]
+}
+
+export type TagOverview = {
+  tag: string
+  count: number
+  href: string
+  yearSpan: string
+  posts: TagOverviewPost[]
+  relatedTags: {
+    tag: string
+    count: number
+    href: string
+  }[]
+}
+
+function formatCompactDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}.${month}.${day}`
+}
+
+export function formatYearSpan(dates: Date[]): string {
+  if (dates.length === 0) return ''
+  const years = dates.map((d) => d.getFullYear())
+  const minYear = Math.min(...years)
+  const maxYear = Math.max(...years)
+  return minYear === maxYear ? `${maxYear}` : `${minYear} – ${maxYear}`
+}
+
+export async function getTagPostMatches(tag: string): Promise<TagPostMatch[]> {
+  const chains = await getPostChains()
+  const matches: TagPostMatch[] = []
+
+  for (const chain of chains.values()) {
+    const parent = chain[0]
+    const directMatch = Boolean(parent.data.tags?.includes(tag))
+    const matchedSubposts = chain
+      .slice(1)
+      .filter((subpost) => subpost.data.tags?.includes(tag))
+
+    if (directMatch || matchedSubposts.length > 0) {
+      matches.push({
+        post: parent,
+        directMatch,
+        matchedSubposts,
+      })
+    }
+  }
+
+  return matches
+}
+
 export async function getPostsByTag(
   tag: string,
 ): Promise<CollectionEntry<'blog'>[]> {
+  const matches = await getTagPostMatches(tag)
+  return matches.map((match) => match.post)
+}
+
+export async function getTagOverviews(): Promise<TagOverview[]> {
   const chains = await getPostChains()
-  return [...chains.values()]
-    .filter((chain) => chain.some((post) => post.data.tags?.includes(tag)))
-    .map((chain) => chain[0])
+  const sortedTags = await getSortedTags()
+  const tagCounts = new Map(sortedTags.map(({ tag, count }) => [tag, count]))
+
+  const chainEntries = [...chains.values()].map((chain) => {
+    const parent = chain[0]
+    const chainTags = new Set(chain.flatMap((post) => post.data.tags ?? []))
+    return { parent, chain, chainTags }
+  })
+
+  return sortedTags.map(({ tag, count }) => {
+    const coCounts = new Map<string, number>()
+    const posts: TagOverviewPost[] = []
+    const dates: Date[] = []
+
+    for (const { parent, chain, chainTags } of chainEntries) {
+      if (!chainTags.has(tag)) continue
+
+      dates.push(parent.data.date)
+
+      for (const otherTag of chainTags) {
+        if (otherTag === tag) continue
+        coCounts.set(otherTag, (coCounts.get(otherTag) || 0) + 1)
+      }
+
+      const directMatch = Boolean(parent.data.tags?.includes(tag))
+      const matchedSubposts = chain
+        .slice(1)
+        .filter((subpost) => subpost.data.tags?.includes(tag))
+        .map((subpost) => ({
+          id: subpost.id,
+          href: `/blog/${subpost.id}`,
+          title: subpost.data.title,
+          date: formatCompactDate(subpost.data.date),
+        }))
+
+      const allPostTags = Array.from(
+        new Set([
+          ...(parent.data.tags ?? []),
+          ...chain.slice(1).flatMap((subpost) => subpost.data.tags ?? []),
+        ]),
+      )
+
+      posts.push({
+        id: parent.id,
+        href: `/blog/${parent.id}`,
+        title: parent.data.title,
+        description: parent.data.description,
+        date: formatCompactDate(parent.data.date),
+        year: parent.data.date.getFullYear(),
+        tags: allPostTags,
+        directMatch,
+        matchedSubposts,
+      })
+    }
+
+    const relatedTags = [...coCounts.entries()]
+      .sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1]
+        return (tagCounts.get(b[0]) || 0) - (tagCounts.get(a[0]) || 0)
+      })
+      .slice(0, 3)
+      .map(([relatedTag, coCount]) => ({
+        tag: relatedTag,
+        count: coCount,
+        href: getTagHref(relatedTag),
+      }))
+
+    return {
+      tag,
+      count,
+      href: getTagHref(tag),
+      yearSpan: formatYearSpan(dates),
+      posts,
+      relatedTags,
+    }
+  })
 }
 
 export async function getRecentPosts(

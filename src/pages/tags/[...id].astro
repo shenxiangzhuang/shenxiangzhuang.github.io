@@ -2,51 +2,167 @@
 import BlogCard from '@/components/BlogCard.astro'
 import Breadcrumbs from '@/components/Breadcrumbs.astro'
 import PageHead from '@/components/PageHead.astro'
+import SongCupIcon from '@/components/SongCupIcon.astro'
 import Layout from '@/layouts/Layout.astro'
-import { getAllTags, getPostsByTag } from '@/lib/data-utils'
+import {
+  formatYearSpan,
+  getAllTags,
+  getSortedTags,
+  getTagHref,
+  getTagPostMatches,
+  type TagPostMatch,
+} from '@/lib/data-utils'
+import '@/styles/tags-stream.css'
 
 export async function getStaticPaths() {
-  const tagMap = await getAllTags()
+  const [tagMap, sortedTags] = await Promise.all([
+    getAllTags(),
+    getSortedTags(),
+  ])
   const uniqueTags = Array.from(tagMap.keys())
 
   return Promise.all(
     uniqueTags.map(async (tag) => {
-      const posts = await getPostsByTag(tag)
+      const matches = await getTagPostMatches(tag)
       return {
         params: { id: tag },
         props: {
           tag,
-          posts,
+          matches,
+          sortedTags,
         },
       }
     }),
   )
 }
 
-const { tag, posts } = Astro.props
+interface Props {
+  tag: string
+  matches: TagPostMatch[]
+  sortedTags: { tag: string; count: number }[]
+}
+
+const { tag, matches, sortedTags } = Astro.props
+const yearSpan = formatYearSpan(matches.map(({ post }) => post.data.date))
+const shouldGroupByYear = matches.length >= 8
+
+const matchesByYear = shouldGroupByYear
+  ? matches.reduce((acc: Record<string, TagPostMatch[]>, match) => {
+      const year = match.post.data.date.getFullYear().toString()
+      ;(acc[year] ??= []).push(match)
+      return acc
+    }, {})
+  : {}
+
+const years = Object.keys(matchesByYear).sort((a, b) => Number(b) - Number(a))
 ---
 
 <Layout class="max-w-3xl">
   <PageHead
     slot="head"
-    title={`标签：${tag}`}
-    description={`标签 ${tag} 下的文章。`}
+    title={`流觞：${tag}`}
+    description={`流觞「${tag}」一盏，共 ${matches.length} 篇文章。`}
     noindex
   />
+
   <Breadcrumbs
     items={[
-      { href: '/tags', label: '标签', icon: 'lucide:tags' },
-      { label: tag, icon: 'lucide:tag' },
+      { href: '/tags', label: '流觞', icon: 'song-cup' },
+      { label: tag, icon: 'song-cup' },
     ]}
   />
 
-  <ul class="flex flex-col">
-    {
-      posts.map((post) => (
-        <li>
-          <BlogCard entry={post} />
-        </li>
-      ))
-    }
-  </ul>
+  {/* 顶部微缩曲水切盏栏 */}
+  <nav aria-label="切换流觞主题" class="stream-bar-shell my-1">
+    <svg
+      class="stream-bar-wave hidden md:block"
+      viewBox="0 0 720 18"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M 0 9 C 90 1, 180 17, 270 9 C 360 1, 450 17, 540 9 C 630 1, 675 15, 720 9"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"></path>
+    </svg>
+    <div class="relative flex flex-wrap gap-1.5 md:gap-1">
+      {
+        sortedTags.map(({ tag: itemTag, count }) => {
+          const isCurrent = itemTag === tag
+          return (
+            <a
+              href={getTagHref(itemTag)}
+              class="stream-pill"
+              aria-current={isCurrent ? 'page' : undefined}
+              data-active={isCurrent ? 'true' : 'false'}
+            >
+              <SongCupIcon variant="icon" class="stream-pill-cup" />
+              <span>{itemTag}</span>
+              <span class="font-mono text-[11px] tabular-nums opacity-65">
+                {count}
+              </span>
+            </a>
+          )
+        })
+      }
+    </div>
+  </nav>
+
+  <header
+    class="border-border/70 flex flex-wrap items-baseline justify-between gap-2 border-b pb-3"
+  >
+    <h1
+      class="text-foreground flex items-center gap-2 text-xl font-medium tracking-tight"
+    >
+      <SongCupIcon variant="icon" class="size-5 opacity-80" />
+      <span>{tag}</span>
+    </h1>
+    <p class="text-muted-foreground font-mono text-xs tabular-nums">
+      共 {matches.length} 篇{yearSpan && ` · ${yearSpan}`}
+    </p>
+  </header>
+
+  {
+    shouldGroupByYear ? (
+      <div class="flex flex-col gap-y-7">
+        {years.map((year) => (
+          <section class="flex flex-col gap-y-1">
+            <div class="text-muted-foreground font-mono text-xs font-medium tabular-nums">
+              {year}
+            </div>
+            <ul class="flex flex-col">
+              {matchesByYear[year].map(
+                ({ post, directMatch, matchedSubposts }) => (
+                  <li>
+                    <BlogCard
+                      entry={post}
+                      compact
+                      activeTag={tag}
+                      matchedSubposts={
+                        !directMatch ? matchedSubposts : undefined
+                      }
+                    />
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+        ))}
+      </div>
+    ) : (
+      <ul class="flex flex-col">
+        {matches.map(({ post, directMatch, matchedSubposts }) => (
+          <li>
+            <BlogCard
+              entry={post}
+              compact
+              activeTag={tag}
+              matchedSubposts={!directMatch ? matchedSubposts : undefined}
+            />
+          </li>
+        ))}
+      </ul>
+    )
+  }
 </Layout>

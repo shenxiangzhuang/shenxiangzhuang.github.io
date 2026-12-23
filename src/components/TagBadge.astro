@@ -1,24 +1,35 @@
 ---
 import Icon from '@/components/Icon.astro'
+import { getTagHref } from '@/lib/data-utils'
 import { cn } from '@/lib/utils'
 import { badgeVariants } from '@/lib/variants'
 
 interface Props {
   tag: string
   compact?: boolean
+  active?: boolean
 }
 
-const { tag, compact = false } = Astro.props
+const { tag, compact = false, active = false } = Astro.props
+const baseClass = cn(
+  badgeVariants({ variant: 'muted' }),
+  active
+    ? 'border-[oklch(0.45_0.042_224/0.35)] bg-[oklch(0.75_0.036_222/0.16)] text-foreground dark:border-[oklch(0.86_0.026_232/0.38)] dark:bg-[oklch(0.74_0.032_232/0.18)]'
+    : 'border-border/50 bg-muted/40 text-muted-foreground hover:border-foreground/20 hover:bg-muted hover:text-foreground cursor-pointer transition-colors duration-150',
+  compact && 'px-1.5 py-0 text-[11px] leading-5',
+)
 ---
 
-<a
-  href={`/tags/${tag}`}
-  class={cn(
-    badgeVariants({ variant: 'muted' }),
-    'border-border/50 bg-muted/40 text-muted-foreground hover:border-foreground/20 hover:bg-muted hover:text-foreground cursor-pointer transition-colors duration-150',
-    compact && 'px-1.5 py-0 text-[11px] leading-5',
-  )}
->
-  <Icon name="lucide:hash" class="size-3 opacity-60" />
-  {tag}
-</a>
+{
+  active ? (
+    <span aria-current="page" class={baseClass}>
+      <Icon name="song-cup" class="size-3 opacity-85" />
+      {tag}
+    </span>
+  ) : (
+    <a href={getTagHref(tag)} class={baseClass}>
+      <Icon name="song-cup" class="size-3 opacity-60" />
+      {tag}
+    </a>
+  )
+}

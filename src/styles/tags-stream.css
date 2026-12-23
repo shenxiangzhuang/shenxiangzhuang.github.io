@@ -1,0 +1,498 @@
+/* --- 流觞曲水 · 北宋汝窑素盏漂流与两岸雅席样式 --- */
+
+:root {
+  --celadon-ink: oklch(0.44 0.046 224);
+  --celadon-glaze: oklch(0.75 0.038 222);
+  --celadon-water: oklch(0.56 0.038 224);
+  --cup-body-bg: oklch(0.988 0.005 220);
+}
+
+[data-theme='dark'] {
+  --celadon-ink: oklch(0.86 0.028 232);
+  --celadon-glaze: oklch(0.74 0.034 232);
+  --celadon-water: oklch(0.82 0.026 234);
+  --cup-body-bg: oklch(0.185 0.007 234);
+}
+
+/* 首屏完整呈现：仅在流觞页且视口高度充足时锁齐一屏，由文章卷内部滚动 */
+@media (min-height: 540px) {
+  body:has(tags-stream) {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+    row-gap: 0.75rem;
+  }
+
+  body:has(tags-stream) > main {
+    min-height: 0;
+    overflow: hidden;
+    row-gap: 0.625rem;
+  }
+
+  body:has(tags-stream) > footer {
+    flex-shrink: 0;
+    margin-bottom: 0.75rem;
+  }
+}
+
+.stream-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+/* 斜跨画面的曲水横卷（左上入溪 -> 右下渐阔） */
+.stream-panorama-wrap {
+  position: relative;
+  width: min(100%, calc(min(248px, 29dvh) * 740 / 252));
+  margin-inline: auto;
+  aspect-ratio: 740 / 252;
+  user-select: none;
+  contain: layout style;
+}
+
+.stream-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 溪床淡青水脉 */
+.stream-ribbon-base {
+  fill: url(#stream-bed-gradient);
+}
+
+/* 宋画河岸细水纹与溪口小桥意象 */
+.stream-bank-line {
+  fill: none;
+  stroke: oklch(from var(--celadon-water) l c h / 0.14);
+  stroke-width: 0.75;
+  stroke-linecap: round;
+}
+
+[data-theme='dark'] .stream-bank-line {
+  stroke: oklch(from var(--celadon-water) l c h / 0.17);
+}
+
+.stream-headwater-arc {
+  fill: none;
+  stroke: oklch(from var(--foreground) l c h / 0.14);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+/* 双股长丝缓流水光（纯长丝漂流，杜绝短虚线蚂蚁感） */
+@keyframes stream-silk-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1000;
+  }
+}
+
+.stream-silk {
+  fill: none;
+  stroke-linecap: round;
+  will-change: stroke-dashoffset;
+}
+
+.stream-silk--primary {
+  stroke: url(#stream-silk-gradient);
+  stroke-width: 1.45;
+  stroke-dasharray: 165 835;
+  animation: stream-silk-flow 15s linear infinite;
+}
+
+.stream-silk--secondary {
+  stroke: url(#stream-silk-gradient);
+  stroke-width: 1;
+  opacity: 0.65;
+  stroke-dasharray: 105 895;
+  animation: stream-silk-flow 21s linear infinite;
+  animation-delay: -9.5s;
+}
+
+/* 唯一一只顺流而下的北宋汝窑撇口素盏 */
+.stream-floater {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+}
+
+.stream-floater-vessel {
+  display: block;
+  width: 34px;
+  height: 25px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px oklch(from var(--foreground) l c h / 0.09));
+}
+
+[data-theme='dark'] .stream-floater-vessel {
+  filter: drop-shadow(0 2px 4px oklch(0 0 0 / 0.45));
+}
+
+.cup-ceramic-body {
+  fill: color-mix(in oklch, var(--cup-body-bg) 88%, var(--celadon-glaze));
+  stroke: var(--celadon-ink);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cup-ceramic-rim {
+  fill: var(--cup-body-bg);
+  stroke: var(--celadon-ink);
+  stroke-width: 1.15;
+}
+
+.cup-glaze-sheen {
+  fill: none;
+  stroke: oklch(from var(--celadon-ink) l c h / 0.42);
+  stroke-width: 0.95;
+  stroke-linecap: round;
+}
+
+.cup-tea-fill {
+  fill: oklch(from var(--celadon-glaze) l c h / 0.58);
+}
+
+[data-theme='dark'] .cup-tea-fill {
+  fill: oklch(from var(--celadon-glaze) l c h / 0.4);
+}
+
+.cup-water-ripple {
+  fill: none;
+  stroke: oklch(from var(--celadon-ink) l c h / 0.34);
+  stroke-width: 0.85;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.75);
+}
+
+@keyframes floater-wake {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.78);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.72);
+  }
+}
+
+.stream-floater .cup-water-ripple--inner {
+  animation: floater-wake 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.stream-floater[data-moored='true'] .cup-water-ripple--outer {
+  animation: floater-wake 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.35s infinite;
+}
+
+/* 两岸列坐的雅席（标签节点） */
+.stream-seat {
+  position: absolute;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.46rem;
+  border-radius: 9999px;
+  text-decoration: none;
+  outline: none;
+  z-index: 3;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  background: oklch(from var(--background) l c h / 0.72);
+  border: 1px solid transparent;
+  transition:
+    color 0.24s ease,
+    background-color 0.26s ease,
+    border-color 0.26s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease;
+}
+
+.stream-seat::before {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+}
+
+.stream-seat-stone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+}
+
+.stream-seat-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: oklch(from var(--foreground) l c h / 0.26);
+  transition:
+    background-color 0.24s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stream-seat-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1px solid oklch(from var(--celadon-ink) l c h / 0.42);
+  opacity: 0;
+  transform: scale(0.5);
+  pointer-events: none;
+}
+
+@keyframes seat-pass-ripple {
+  0% {
+    opacity: 0.68;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+.stream-seat-name {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.stream-seat-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.62;
+  transition:
+    color 0.22s ease,
+    opacity 0.22s ease;
+}
+
+/* 杯盏途径时的轻量激活特效 */
+.stream-seat[data-passing='true'] {
+  color: var(--celadon-ink);
+  background: oklch(from var(--celadon-glaze) l c h / 0.16);
+  border-color: oklch(from var(--celadon-ink) l c h / 0.24);
+  transform: translate(-50%, calc(-50% - 1.5px));
+  box-shadow: 0 0 0 3px oklch(from var(--celadon-glaze) l c h / 0.12);
+}
+
+.stream-seat[data-passing='true'] .stream-seat-dot {
+  background: var(--celadon-ink);
+  transform: scale(1.25);
+}
+
+.stream-seat[data-passing='true'] .stream-seat-ring {
+  animation: seat-pass-ripple 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stream-seat[data-passing='true'] .stream-seat-count {
+  color: var(--celadon-ink);
+  opacity: 0.9;
+}
+
+/* 当前选中（展卷对应）或鼠标悬停态 */
+.stream-seat:hover,
+.stream-seat:focus-visible,
+.stream-seat[data-active='true'] {
+  color: var(--foreground);
+  border-color: oklch(from var(--celadon-ink) l c h / 0.38);
+  background: oklch(from var(--celadon-glaze) l c h / 0.18);
+}
+
+.stream-seat[data-active='true'] .stream-seat-name {
+  font-weight: 500;
+}
+
+.stream-seat:hover .stream-seat-dot,
+.stream-seat:focus-visible .stream-seat-dot,
+.stream-seat[data-active='true'] .stream-seat-dot {
+  background: var(--celadon-ink);
+  transform: scale(1.28);
+}
+
+.stream-seat[data-active='true'] .stream-seat-count {
+  color: var(--celadon-ink);
+  opacity: 0.95;
+}
+
+.stream-seat:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 下方展卷浮笺（无 backdrop-filter，纯纸底 + contain 保障 60fps 滚动） */
+@keyframes scroll-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stream-scroll-card {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: oklch(from var(--background) l c h / 0.96);
+  contain: layout style paint;
+  overflow: hidden;
+}
+
+.stream-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  animation: scroll-panel-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stream-scroll-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(from var(--foreground) l c h / 0.16) transparent;
+}
+
+@media (max-height: 539px) {
+  .stream-scroll-list {
+    max-height: 24rem;
+  }
+}
+
+.stream-scroll-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.stream-scroll-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.stream-scroll-list::-webkit-scrollbar-thumb {
+  background: oklch(from var(--foreground) l c h / 0.16);
+  border-radius: 9999px;
+}
+
+.stream-scroll-list::-webkit-scrollbar-thumb:hover {
+  background: oklch(from var(--foreground) l c h / 0.28);
+}
+
+/* 移动端 & 详情页：横向微缩曲水切盏栏 */
+.stream-bar-shell {
+  position: relative;
+}
+
+.stream-bar-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 18px;
+  width: 100%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: oklch(from var(--celadon-water) l c h / 0.16);
+}
+
+.stream-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.24rem 0.42rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: oklch(from var(--background) l c h / 0.94);
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.stream-pill:hover {
+  color: var(--foreground);
+  border-color: oklch(from var(--celadon-ink) l c h / 0.35);
+  background: var(--muted);
+}
+
+.stream-pill:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.stream-pill-cup {
+  width: 0.72rem;
+  height: 0.72rem;
+  opacity: 0.55;
+  transition:
+    color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.stream-pill[data-active='true'],
+.stream-pill[aria-current='page'] {
+  color: var(--foreground);
+  border-color: oklch(from var(--celadon-ink) l c h / 0.42);
+  background: oklch(from var(--celadon-glaze) l c h / 0.18);
+  font-weight: 500;
+}
+
+.stream-pill[data-active='true'] .stream-pill-cup,
+.stream-pill[aria-current='page'] .stream-pill-cup {
+  color: var(--celadon-ink);
+  opacity: 1;
+}
+
+/* 页面处于后台标签页时自动暂停流水动画 */
+.stream-stage.is-paused .stream-silk,
+.stream-stage.is-paused .cup-water-ripple {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-silk,
+  .cup-water-ripple,
+  .stream-seat-ring,
+  .stream-panel {
+    animation: none !important;
+  }
+
+  .stream-seat,
+  .stream-seat-dot {
+    transition: none !important;
+  }
+}
