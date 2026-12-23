@@ -3,34 +3,919 @@ import Breadcrumbs from '@/components/Breadcrumbs.astro'
 import Icon from '@/components/Icon.astro'
 import Link from '@/components/Link.astro'
 import PageHead from '@/components/PageHead.astro'
+import SongCupIcon from '@/components/SongCupIcon.astro'
 import Layout from '@/layouts/Layout.astro'
-import { getSortedTags } from '@/lib/data-utils'
-import { badgeVariants } from '@/lib/variants'
+import { getAllPosts, getTagHref, getTagOverviews } from '@/lib/data-utils'
+import { buildStreamGeometry } from '@/lib/stream-geometry'
+import '@/styles/tags-stream.css'
 
-const sortedTags = await getSortedTags()
+const [overviews, allPosts] = await Promise.all([
+  getTagOverviews(),
+  getAllPosts(),
+])
+const stream = buildStreamGeometry(
+  overviews.map(({ tag, count }) => ({ tag, count })),
+)
+const defaultOverview = overviews[0]
+const defaultTag = defaultOverview?.tag ?? ''
+const initialNode = stream.nodes[0]
+const serializedTrack = JSON.stringify(stream.motionTrack)
 ---
 
 <Layout class="max-w-3xl">
-  <PageHead slot="head" title="标签" />
-  <Breadcrumbs items={[{ label: '标签', icon: 'lucide:tags' }]} />
+  <PageHead
+    slot="head"
+    title="流觞"
+    description={`流觞曲水，按主题览阅全站 ${allPosts.length} 篇文章，共 ${overviews.length} 盏。`}
+  />
 
-  <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap gap-2">
-      {
-        sortedTags.map(({ tag, count }) => (
-          <Link
-            href={`/tags/${tag}`}
-            class={
-              badgeVariants({ variant: 'muted' }) +
-              ' border-border/50 bg-muted/40 text-muted-foreground hover:border-foreground/20 hover:bg-muted hover:text-foreground transition-colors duration-150'
-            }
-          >
-            <Icon name="lucide:hash" class="size-3" />
-            {tag}
-            <span class="text-muted-foreground ml-1.5">({count})</span>
-          </Link>
-        ))
-      }
-    </div>
+  <div
+    class="flex shrink-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
+  >
+    <Breadcrumbs items={[{ label: '流觞', icon: 'song-cup' }]} />
+    <p class="text-muted-foreground font-mono text-xs tabular-nums">
+      {overviews.length} 盏 · {allPosts.length} 篇
+    </p>
   </div>
+
+  <tags-stream class="stream-stage" data-default-tag={defaultTag}>
+    {/* 移动端：两行曲水素盏切签栏 + 底部水波分隔 */}
+    <nav
+      aria-label="流觞曲水导航"
+      class="stream-bar-shell mb-3 shrink-0 md:hidden"
+    >
+      <div class="relative flex flex-wrap gap-1.5">
+        {
+          overviews.map((item, index) => (
+            <a
+              href={item.href}
+              class="stream-pill"
+              data-stream-mobile-trigger
+              data-tag={item.tag}
+              data-active={index === 0 ? 'true' : 'false'}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+            >
+              <SongCupIcon variant="icon" class="stream-pill-cup" />
+              <span>{item.tag}</span>
+              <span class="font-mono text-[11px] tabular-nums opacity-65">
+                {item.count}
+              </span>
+            </a>
+          ))
+        }
+      </div>
+      <svg
+        class="mt-3 block h-3 w-full"
+        style="color: oklch(from var(--celadon-water) l c h / 0.24)"
+        viewBox="0 0 400 12"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M 0 6 C 50 1, 100 11, 150 6 C 200 1, 250 11, 300 6 C 340 2, 370 9, 400 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.2"></path>
+      </svg>
+    </nav>
+
+    {
+      /* 桌面端：取意古画《流觞曲水图》——左上入溪、右下渐阔，一盏素瓷顺流漂行，两岸十席列坐 */
+    }
+    <nav aria-label="流觞曲水导航" class="mb-3 hidden shrink-0 md:block">
+      <div class="stream-panorama-wrap" data-stream-panorama>
+        <svg
+          class="stream-svg"
+          viewBox={`0 0 ${stream.width} ${stream.height}`}
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient
+              id="stream-bed-gradient"
+              x1="4%"
+              y1="10%"
+              x2="96%"
+              y2="92%"
+            >
+              <stop
+                offset="0%"
+                stop-color="var(--celadon-water)"
+                stop-opacity="0.06"></stop>
+              <stop
+                offset="34%"
+                stop-color="var(--celadon-water)"
+                stop-opacity="0.13"></stop>
+              <stop
+                offset="74%"
+                stop-color="var(--celadon-water)"
+                stop-opacity="0.14"></stop>
+              <stop
+                offset="100%"
+                stop-color="var(--celadon-water)"
+                stop-opacity="0.04"></stop>
+            </linearGradient>
+            <linearGradient
+              id="stream-silk-gradient"
+              x1="4%"
+              y1="10%"
+              x2="96%"
+              y2="92%"
+            >
+              <stop
+                offset="0%"
+                stop-color="var(--celadon-ink)"
+                stop-opacity="0.02"></stop>
+              <stop
+                offset="18%"
+                stop-color="var(--celadon-ink)"
+                stop-opacity="0.24"></stop>
+              <stop
+                offset="84%"
+                stop-color="var(--celadon-ink)"
+                stop-opacity="0.22"></stop>
+              <stop
+                offset="100%"
+                stop-color="var(--celadon-ink)"
+                stop-opacity="0.02"></stop>
+            </linearGradient>
+          </defs>
+
+          {/* 透视渐阔的写意溪床 */}
+          <path class="stream-ribbon-base" d={stream.ribbonPath}></path>
+          {/* 两岸细水纹勾边 */}
+          <path class="stream-bank-line" d={stream.northBankPath}></path>
+          <path class="stream-bank-line" d={stream.southBankPath}></path>
+          {/* 左上溪口一笔小桥弧意 */}
+          <path class="stream-headwater-arc" d={stream.headwaterArcPath}></path>
+          {/* 双股长丝缓流水光 */}
+          <path
+            class="stream-silk stream-silk--primary"
+            d={stream.currentPrimaryPath}
+            pathLength="1000"></path>
+          <path
+            class="stream-silk stream-silk--secondary"
+            d={stream.currentSecondaryPath}
+            pathLength="1000"></path>
+        </svg>
+
+        {/* 唯一一只顺流漂行的北宋汝窑撇口素盏 */}
+        <div
+          class="stream-floater"
+          data-stream-floater
+          data-moored="false"
+          aria-hidden="true"
+          style={initialNode
+            ? `left: ${initialNode.riverXPercent}%; top: ${initialNode.riverYPercent}%; transform: translate(-50%, -56%);`
+            : undefined}
+        >
+          <SongCupIcon variant="vessel" class="stream-floater-vessel" />
+        </div>
+
+        {/* 两岸列坐的十处雅席 */}
+        {
+          stream.nodes.map((node, index) => {
+            const overview = overviews[index]
+            const isDefault = index === 0
+            return (
+              <a
+                href={overview.href}
+                class="stream-seat"
+                data-stream-seat
+                data-tag={node.tag}
+                data-progress={node.progress}
+                data-bank={node.bank}
+                data-active={isDefault ? 'true' : 'false'}
+                data-passing="false"
+                aria-pressed={isDefault ? 'true' : 'false'}
+                style={`--seat-x: ${node.seatXPercent}%; --seat-y: ${node.seatYPercent}%;`}
+              >
+                <span class="stream-seat-stone" aria-hidden="true">
+                  <span class="stream-seat-ring" />
+                  <span class="stream-seat-dot" />
+                </span>
+                <span class="stream-seat-name">{node.tag}</span>
+                <span class="stream-seat-count">{node.count}</span>
+              </a>
+            )
+          })
+        }
+
+        <script
+          type="application/json"
+          data-stream-track
+          is:inline
+          set:html={serializedTrack}
+        />
+      </div>
+    </nav>
+
+    {
+      /* 展卷文章区：首屏仅静态挂载默认一盏，卡片整行可点击，其余惰性存放于 template */
+    }
+    <section
+      aria-label="流觞文章卷"
+      class="stream-scroll-card"
+      data-stream-stage
+    >
+      {
+        defaultOverview && (
+          <div
+            class="stream-panel"
+            data-stream-panel
+            data-tag={defaultOverview.tag}
+          >
+            <header class="border-border/60 flex shrink-0 items-baseline justify-between gap-4 border-b px-5 py-3 sm:px-6">
+              <div class="flex items-center gap-2">
+                <SongCupIcon variant="icon" class="size-4 shrink-0" />
+                <h2 class="text-foreground text-base font-medium tracking-tight">
+                  {defaultOverview.tag}
+                </h2>
+                <span class="text-muted-foreground font-mono text-xs tabular-nums">
+                  {defaultOverview.count} 篇
+                </span>
+              </div>
+              {defaultOverview.yearSpan && (
+                <span class="text-muted-foreground font-mono text-xs tabular-nums">
+                  {defaultOverview.yearSpan}
+                </span>
+              )}
+            </header>
+
+            <ul class="stream-scroll-list divide-border/50 divide-y">
+              {defaultOverview.posts.map((post) => (
+                <li class="hover:bg-muted/35 focus-within:bg-muted/35 group relative px-5 py-3 transition-colors duration-150 first:pt-3.5 last:pb-3.5 sm:px-6">
+                  <div>
+                    <div class="flex items-baseline justify-between gap-4">
+                      <Link
+                        href={post.href}
+                        class="text-foreground/90 group-hover:text-foreground text-[15px] leading-snug font-medium before:absolute before:inset-0 before:z-0 before:content-['']"
+                      >
+                        {post.title}
+                      </Link>
+                      <time class="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+                        {post.date}
+                      </time>
+                    </div>
+                    {post.description && (
+                      <p class="text-muted-foreground mt-1 line-clamp-1 text-xs leading-relaxed">
+                        {post.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {post.tags.length > 0 && (
+                    <div class="relative z-10 mt-2 flex flex-wrap items-center gap-1.5">
+                      {post.tags.map((postTag) =>
+                        postTag === defaultOverview.tag ? (
+                          <span
+                            aria-current="true"
+                            class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0 text-[11px] leading-5 font-medium"
+                            style="border-color: oklch(from var(--celadon-ink) l c h / 0.35); background: oklch(from var(--celadon-glaze) l c h / 0.16); color: var(--foreground);"
+                          >
+                            <Icon name="song-cup" class="size-3 opacity-85" />
+                            {postTag}
+                          </span>
+                        ) : (
+                          <a
+                            href={getTagHref(postTag)}
+                            data-stream-jump={postTag}
+                            class="border-border/60 bg-muted/40 text-muted-foreground hover:border-foreground/25 hover:bg-muted hover:text-foreground inline-flex items-center gap-1 rounded-md border px-1.5 py-0 text-[11px] leading-5 transition-colors"
+                          >
+                            <Icon name="song-cup" class="size-3 opacity-60" />
+                            {postTag}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  )}
+
+                  {!post.directMatch && post.matchedSubposts.length > 0 && (
+                    <div class="text-muted-foreground relative z-10 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <span class="text-muted-foreground/75 inline-flex items-center gap-1">
+                        <Icon name="lucide:file-text" class="size-3" />
+                        <span>相关章节</span>
+                      </span>
+                      {post.matchedSubposts.map((sub, subIndex) => (
+                        <>
+                          {subIndex > 0 && (
+                            <span aria-hidden="true" class="text-border">
+                              /
+                            </span>
+                          )}
+                          <Link
+                            href={sub.href}
+                            class="text-foreground/80 hover:text-foreground decoration-border hover:decoration-foreground underline underline-offset-3"
+                          >
+                            {sub.title}
+                          </Link>
+                        </>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </section>
+
+    {/* 其余各盏文章卷收纳于惰性 template，首屏零布局与样式开销 */}
+    {
+      overviews.slice(1).map((item) => (
+        <template data-cup-template={item.tag}>
+          <div class="stream-panel" data-stream-panel data-tag={item.tag}>
+            <header class="border-border/60 flex shrink-0 items-baseline justify-between gap-4 border-b px-5 py-3 sm:px-6">
+              <div class="flex items-center gap-2">
+                <SongCupIcon variant="icon" class="size-4 shrink-0" />
+                <h2 class="text-foreground text-base font-medium tracking-tight">
+                  {item.tag}
+                </h2>
+                <span class="text-muted-foreground font-mono text-xs tabular-nums">
+                  {item.count} 篇
+                </span>
+              </div>
+              {item.yearSpan && (
+                <span class="text-muted-foreground font-mono text-xs tabular-nums">
+                  {item.yearSpan}
+                </span>
+              )}
+            </header>
+
+            <ul class="stream-scroll-list divide-border/50 divide-y">
+              {item.posts.map((post) => (
+                <li class="hover:bg-muted/35 focus-within:bg-muted/35 group relative px-5 py-3 transition-colors duration-150 first:pt-3.5 last:pb-3.5 sm:px-6">
+                  <div>
+                    <div class="flex items-baseline justify-between gap-4">
+                      <Link
+                        href={post.href}
+                        class="text-foreground/90 group-hover:text-foreground text-[15px] leading-snug font-medium before:absolute before:inset-0 before:z-0 before:content-['']"
+                      >
+                        {post.title}
+                      </Link>
+                      <time class="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+                        {post.date}
+                      </time>
+                    </div>
+                    {post.description && (
+                      <p class="text-muted-foreground mt-1 line-clamp-1 text-xs leading-relaxed">
+                        {post.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {post.tags.length > 0 && (
+                    <div class="relative z-10 mt-2 flex flex-wrap items-center gap-1.5">
+                      {post.tags.map((postTag) =>
+                        postTag === item.tag ? (
+                          <span
+                            aria-current="true"
+                            class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0 text-[11px] leading-5 font-medium"
+                            style="border-color: oklch(from var(--celadon-ink) l c h / 0.35); background: oklch(from var(--celadon-glaze) l c h / 0.16); color: var(--foreground);"
+                          >
+                            <Icon name="song-cup" class="size-3 opacity-85" />
+                            {postTag}
+                          </span>
+                        ) : (
+                          <a
+                            href={getTagHref(postTag)}
+                            data-stream-jump={postTag}
+                            class="border-border/60 bg-muted/40 text-muted-foreground hover:border-foreground/25 hover:bg-muted hover:text-foreground inline-flex items-center gap-1 rounded-md border px-1.5 py-0 text-[11px] leading-5 transition-colors"
+                          >
+                            <Icon name="song-cup" class="size-3 opacity-60" />
+                            {postTag}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  )}
+
+                  {!post.directMatch && post.matchedSubposts.length > 0 && (
+                    <div class="text-muted-foreground relative z-10 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <span class="text-muted-foreground/75 inline-flex items-center gap-1">
+                        <Icon name="lucide:file-text" class="size-3" />
+                        <span>相关章节</span>
+                      </span>
+                      {post.matchedSubposts.map((sub, subIndex) => (
+                        <>
+                          {subIndex > 0 && (
+                            <span aria-hidden="true" class="text-border">
+                              /
+                            </span>
+                          )}
+                          <Link
+                            href={sub.href}
+                            class="text-foreground/80 hover:text-foreground decoration-border hover:decoration-foreground underline underline-offset-3"
+                          >
+                            {sub.title}
+                          </Link>
+                        </>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </template>
+      ))
+    }
+  </tags-stream>
 </Layout>
+
+<script>
+  const STORAGE_KEY = 'tags-stream:active'
+  const HOVER_DWELL_MS = 75
+  const DRIFT_DURATION_S = 24
+  const PASS_THRESHOLD = 0.044
+  const RELEASE_DELAY_MS = 1400
+
+  type MotionSample = [number, number, number]
+
+  class TagsStream extends HTMLElement {
+    private controller?: AbortController
+    private hoverTimer?: number
+    private releaseTimer?: number
+    private rafId?: number
+    private resizeObserver?: ResizeObserver
+
+    connectedCallback() {
+      this.cleanup()
+      const controller = new AbortController()
+      this.controller = controller
+      const { signal } = controller
+
+      const panorama = this.querySelector<HTMLElement>('[data-stream-panorama]')
+      const floater = this.querySelector<HTMLElement>('[data-stream-floater]')
+      const trackEl = this.querySelector<HTMLScriptElement>(
+        'script[data-stream-track]',
+      )
+      const seats = [
+        ...this.querySelectorAll<HTMLAnchorElement>('[data-stream-seat]'),
+      ]
+      const mobileTriggers = [
+        ...this.querySelectorAll<HTMLAnchorElement>(
+          '[data-stream-mobile-trigger]',
+        ),
+      ]
+      const stage = this.querySelector<HTMLElement>('[data-stream-stage]')
+
+      let motionTrack: MotionSample[] = []
+      if (trackEl?.textContent) {
+        try {
+          motionTrack = JSON.parse(trackEl.textContent) as MotionSample[]
+        } catch {
+          motionTrack = []
+        }
+      }
+
+      const seatMeta = seats.map((el) => ({
+        el,
+        tag: el.dataset.tag ?? '',
+        progress: Number(el.dataset.progress ?? 0),
+      }))
+      const seatByTag = new Map(seatMeta.map((item) => [item.tag, item]))
+
+      const templates = new Map<string, HTMLTemplateElement>()
+      for (const tpl of this.querySelectorAll<HTMLTemplateElement>(
+        'template[data-cup-template]',
+      )) {
+        const tag = tpl.dataset.cupTemplate
+        if (tag) templates.set(tag, tpl)
+      }
+
+      const panelCache = new Map<string, HTMLElement>()
+      const initialPanel = stage?.querySelector<HTMLElement>(
+        '[data-stream-panel]',
+      )
+      if (initialPanel?.dataset.tag) {
+        panelCache.set(initialPanel.dataset.tag, initialPanel)
+      }
+
+      const validTags = new Set<string>([
+        ...panelCache.keys(),
+        ...templates.keys(),
+      ])
+      const defaultTag = this.dataset.defaultTag ?? ''
+      let activeTag = initialPanel?.dataset.tag ?? defaultTag
+
+      const getPanel = (tag: string): HTMLElement | null => {
+        const cached = panelCache.get(tag)
+        if (cached) return cached
+        const tpl = templates.get(tag)
+        if (!tpl) return null
+        const el = tpl.content.firstElementChild?.cloneNode(true) as
+          HTMLElement | undefined
+        if (!el) return null
+        panelCache.set(tag, el)
+        return el
+      }
+
+      // Single floating Song cup kinematics (pure GPU transform via O(1) track lookup)
+      const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
+      let panoW = panorama?.clientWidth ?? 0
+      let panoH = panorama?.clientHeight ?? 0
+      let cupProgress = 0.02
+      let targetProgress: number | null = null
+      let isHoveringSeat = false
+      let passingIndex = -1
+      let lastTs = 0
+
+      const sampleTrack = (u: number): MotionSample => {
+        const len = motionTrack.length
+        if (len === 0) return [50, 50, 0]
+        const clamped = Math.max(0, Math.min(1, u))
+        const scaled = clamped * (len - 1)
+        const idx = Math.floor(scaled)
+        const nextIdx = Math.min(len - 1, idx + 1)
+        const frac = scaled - idx
+        const a = motionTrack[idx]
+        const b = motionTrack[nextIdx]
+        return [
+          a[0] + (b[0] - a[0]) * frac,
+          a[1] + (b[1] - a[1]) * frac,
+          a[2] + (b[2] - a[2]) * frac,
+        ]
+      }
+
+      const setPassingSeat = (nextIdx: number) => {
+        if (nextIdx === passingIndex) return
+        if (passingIndex >= 0 && seatMeta[passingIndex]) {
+          seatMeta[passingIndex].el.dataset.passing = 'false'
+        }
+        passingIndex = nextIdx
+        if (passingIndex >= 0 && seatMeta[passingIndex]) {
+          seatMeta[passingIndex].el.dataset.passing = 'true'
+        }
+      }
+
+      const renderFloater = (u: number, nowMs: number) => {
+        if (!floater || panoW <= 0 || panoH <= 0 || motionTrack.length === 0) {
+          return
+        }
+        const [xPct, yPct, tiltDeg] = sampleTrack(u)
+        const px = (xPct / 100) * panoW
+        const py = (yPct / 100) * panoH
+        const bobY = reducedMotion ? 0 : Math.sin(nowMs * 0.0024) * 1.4
+        // Subtle perspective scaling: slightly smaller upstream (upper-left), fuller downstream (lower-right)
+        const scale = 0.86 + 0.22 * u
+        const fadeIn = Math.min(1, u / 0.055)
+        const fadeOut = Math.min(1, (1 - u) / 0.065)
+        const opacity = Math.max(0, Math.min(1, Math.min(fadeIn, fadeOut)))
+
+        floater.style.left = '0'
+        floater.style.top = '0'
+        floater.style.opacity = opacity.toFixed(3)
+        floater.style.transform = `translate3d(${px.toFixed(2)}px, ${(py + bobY).toFixed(2)}px, 0) translate(-50%, -56%) rotate(${tiltDeg.toFixed(2)}deg) scale(${scale.toFixed(3)})`
+      }
+
+      const updatePassingFromProgress = (u: number) => {
+        let nearest = -1
+        let bestDist = PASS_THRESHOLD
+        for (let i = 0; i < seatMeta.length; i++) {
+          const dist = Math.abs(seatMeta[i].progress - u)
+          if (dist < bestDist) {
+            bestDist = dist
+            nearest = i
+          }
+        }
+        setPassingSeat(nearest)
+      }
+
+      const cancelRelease = () => {
+        if (this.releaseTimer !== undefined) {
+          window.clearTimeout(this.releaseTimer)
+          this.releaseTimer = undefined
+        }
+      }
+
+      const scheduleRelease = () => {
+        cancelRelease()
+        if (reducedMotion || isHoveringSeat) return
+        this.releaseTimer = window.setTimeout(() => {
+          targetProgress = null
+          if (floater) floater.dataset.moored = 'false'
+        }, RELEASE_DELAY_MS)
+      }
+
+      const moorCupAtTag = (tag: string, autoRelease: boolean) => {
+        const meta = seatByTag.get(tag)
+        if (!meta) return
+        targetProgress = meta.progress
+        if (floater) floater.dataset.moored = 'true'
+        if (reducedMotion) {
+          cupProgress = meta.progress
+          renderFloater(cupProgress, 0)
+          updatePassingFromProgress(cupProgress)
+          return
+        }
+        if (autoRelease) {
+          scheduleRelease()
+        } else {
+          cancelRelease()
+        }
+      }
+
+      const tick = (nowMs: number) => {
+        if (document.hidden) {
+          this.rafId = undefined
+          return
+        }
+        if (lastTs === 0) lastTs = nowMs
+        const dt = Math.min(0.05, Math.max(0, (nowMs - lastTs) / 1000))
+        lastTs = nowMs
+
+        if (panoW > 0 && panoH > 0) {
+          if (targetProgress !== null) {
+            const diff = targetProgress - cupProgress
+            if (Math.abs(diff) < 0.0015) {
+              cupProgress = targetProgress
+            } else {
+              // Smoothly sail along the river spline toward the hovered/selected seat
+              cupProgress += diff * Math.min(1, dt * 6.5)
+            }
+          } else {
+            // Serene ambient downstream drift
+            cupProgress += dt / DRIFT_DURATION_S
+            if (cupProgress >= 1) {
+              cupProgress -= 1
+            }
+          }
+
+          renderFloater(cupProgress, nowMs)
+          updatePassingFromProgress(cupProgress)
+        }
+
+        this.rafId = window.requestAnimationFrame(tick)
+      }
+
+      const startLoop = () => {
+        if (reducedMotion || document.hidden || this.rafId !== undefined) return
+        lastTs = 0
+        this.rafId = window.requestAnimationFrame(tick)
+      }
+
+      const stopLoop = () => {
+        if (this.rafId !== undefined) {
+          window.cancelAnimationFrame(this.rafId)
+          this.rafId = undefined
+        }
+      }
+
+      if (panorama && 'ResizeObserver' in window) {
+        this.resizeObserver = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            panoW = entry.contentRect.width
+            panoH = entry.contentRect.height
+            renderFloater(cupProgress, performance.now())
+          }
+        })
+        this.resizeObserver.observe(panorama)
+      }
+
+      const activate = (
+        tag: string,
+        { persist = true, moor = false, autoRelease = true } = {},
+      ) => {
+        if (!validTags.has(tag)) return
+        const changed = tag !== activeTag
+        activeTag = tag
+
+        for (const seat of seatMeta) {
+          const isActive = seat.tag === tag
+          seat.el.dataset.active = isActive ? 'true' : 'false'
+          seat.el.setAttribute('aria-pressed', isActive ? 'true' : 'false')
+        }
+
+        for (const trigger of mobileTriggers) {
+          const isActive = trigger.dataset.tag === tag
+          trigger.dataset.active = isActive ? 'true' : 'false'
+          trigger.setAttribute('aria-pressed', isActive ? 'true' : 'false')
+        }
+
+        if (stage && changed) {
+          const nextPanel = getPanel(tag)
+          if (nextPanel) {
+            stage.replaceChildren(nextPanel)
+            const list = nextPanel.querySelector<HTMLElement>(
+              '.stream-scroll-list',
+            )
+            if (list) list.scrollTop = 0
+          }
+        }
+
+        if (moor) {
+          moorCupAtTag(tag, autoRelease)
+        }
+
+        if (persist) {
+          try {
+            sessionStorage.setItem(STORAGE_KEY, tag)
+          } catch {
+            // Ignore storage restrictions
+          }
+        }
+      }
+
+      // Restore last inspected tag when returning from an article
+      let initialTag = defaultTag
+      try {
+        const saved = sessionStorage.getItem(STORAGE_KEY)
+        if (saved && validTags.has(saved)) {
+          initialTag = saved
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+      if (initialTag) {
+        activate(initialTag, {
+          persist: false,
+          moor: reducedMotion,
+          autoRelease: false,
+        })
+      }
+
+      if (reducedMotion) {
+        const meta = seatByTag.get(activeTag) ?? seatMeta[0]
+        if (meta) {
+          cupProgress = meta.progress
+          renderFloater(cupProgress, 0)
+        }
+      } else {
+        renderFloater(cupProgress, 0)
+        startLoop()
+      }
+
+      const cancelHover = () => {
+        if (this.hoverTimer !== undefined) {
+          window.clearTimeout(this.hoverTimer)
+          this.hoverTimer = undefined
+        }
+      }
+
+      // Bank seat interactions: hover briefly moors the floating cup & switches scroll;
+      // leaving gently unties the cup to continue drifting downstream.
+      seatMeta.forEach(({ el, tag }, index) => {
+        el.addEventListener(
+          'pointerenter',
+          (event) => {
+            if (event.pointerType !== 'mouse') return
+            isHoveringSeat = true
+            cancelHover()
+            cancelRelease()
+            this.hoverTimer = window.setTimeout(() => {
+              activate(tag, { moor: true, autoRelease: false })
+            }, HOVER_DWELL_MS)
+          },
+          { signal },
+        )
+
+        el.addEventListener(
+          'pointerleave',
+          (event) => {
+            if (event.pointerType !== 'mouse') return
+            isHoveringSeat = false
+            cancelHover()
+            scheduleRelease()
+          },
+          { signal },
+        )
+
+        el.addEventListener(
+          'click',
+          (event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return
+            }
+            event.preventDefault()
+            cancelHover()
+            activate(tag, { moor: true, autoRelease: !isHoveringSeat })
+          },
+          { signal },
+        )
+
+        el.addEventListener(
+          'focus',
+          () => {
+            activate(tag, { moor: true, autoRelease: true })
+          },
+          { signal },
+        )
+
+        el.addEventListener(
+          'keydown',
+          (event) => {
+            if (
+              event.key !== 'ArrowRight' &&
+              event.key !== 'ArrowDown' &&
+              event.key !== 'ArrowLeft' &&
+              event.key !== 'ArrowUp'
+            ) {
+              return
+            }
+            event.preventDefault()
+            const delta =
+              event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1
+            const next =
+              seatMeta[(index + delta + seatMeta.length) % seatMeta.length]
+            next?.el.focus()
+          },
+          { signal },
+        )
+      })
+
+      // Mobile bar triggers
+      for (const trigger of mobileTriggers) {
+        const tag = trigger.dataset.tag ?? ''
+        trigger.addEventListener(
+          'click',
+          (event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return
+            }
+            event.preventDefault()
+            activate(tag)
+          },
+          { signal },
+        )
+      }
+
+      // Delegated click handler for tag badges inside article cards
+      stage?.addEventListener(
+        'click',
+        (event) => {
+          const target = (
+            event.target as Element | null
+          )?.closest<HTMLAnchorElement>('[data-stream-jump]')
+          if (!target) return
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return
+          }
+          const targetTag = target.dataset.streamJump ?? ''
+          if (!validTags.has(targetTag)) return
+          event.preventDefault()
+          activate(targetTag, { moor: true, autoRelease: true })
+        },
+        { signal },
+      )
+
+      // Pause both CSS shimmer and rAF drift loop when tab is hidden
+      const onVisibilityChange = () => {
+        const hidden = document.hidden
+        this.classList.toggle('is-paused', hidden)
+        if (hidden) {
+          stopLoop()
+        } else {
+          startLoop()
+        }
+      }
+      onVisibilityChange()
+      document.addEventListener('visibilitychange', onVisibilityChange, {
+        signal,
+      })
+    }
+
+    private cleanup() {
+      if (this.hoverTimer !== undefined) {
+        window.clearTimeout(this.hoverTimer)
+        this.hoverTimer = undefined
+      }
+      if (this.releaseTimer !== undefined) {
+        window.clearTimeout(this.releaseTimer)
+        this.releaseTimer = undefined
+      }
+      if (this.rafId !== undefined) {
+        window.cancelAnimationFrame(this.rafId)
+        this.rafId = undefined
+      }
+      this.resizeObserver?.disconnect()
+      this.resizeObserver = undefined
+      this.controller?.abort()
+    }
+
+    disconnectedCallback() {
+      this.cleanup()
+    }
+  }
+
+  if (!customElements.get('tags-stream')) {
+    customElements.define('tags-stream', TagsStream)
+  }
+</script>

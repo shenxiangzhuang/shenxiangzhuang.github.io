@@ -10,6 +10,11 @@ import logo from '../../public/static/logo.svg'
 const socialLinks = ['RSS', 'GitHub', 'LinkedIn'].map((label) =>
   SOCIAL_LINKS.find((link) => link.label === label)!,
 )
+const pathname = Astro.url.pathname.replace(/\/+$/, '') || '/'
+const isNavActive = (href: string) => {
+  const normalized = href.replace(/\/+$/, '') || '/'
+  return pathname === normalized || pathname.startsWith(`${normalized}/`)
+}
 ---
 
 <div data-pagefind-ignore>
@@ -31,14 +36,36 @@ const socialLinks = ['RSS', 'GitHub', 'LinkedIn'].map((label) =>
     <div class="flex shrink-0 items-center gap-1 sm:gap-3">
       <nav aria-label="主导航" class="flex items-center gap-1 text-sm sm:gap-3">
         {
-          NAV_LINKS.map((item) => (
-            <Link
-              href={item.href}
-              class="text-foreground/60 hover:text-foreground inline-flex h-8 items-center px-1 whitespace-nowrap transition-colors"
-            >
-              {item.label}
-            </Link>
-          ))
+          NAV_LINKS.map((item) => {
+            const active = isNavActive(item.href)
+            return item.icon ? (
+              <Link
+                href={item.href}
+                aria-label={item.label}
+                title={item.label}
+                aria-current={active ? 'page' : undefined}
+                class:list={[
+                  'hover:text-foreground hover:bg-muted focus-visible:ring-ring inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2',
+                  active ? 'text-foreground bg-muted/60' : 'text-foreground/60',
+                ]}
+              >
+                <Icon name={item.icon} class="size-[18px]" />
+              </Link>
+            ) : (
+              <Link
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                class:list={[
+                  'inline-flex h-8 items-center px-1 whitespace-nowrap transition-colors',
+                  active
+                    ? 'text-foreground font-medium'
+                    : 'text-foreground/60 hover:text-foreground',
+                ]}
+              >
+                {item.label}
+              </Link>
+            )
+          })
         }
         {
           socialLinks.map(({ href, label, icon }) => (

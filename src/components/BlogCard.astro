@@ -16,9 +16,11 @@ import Link from './Link.astro'
 interface Props {
   entry: CollectionEntry<'blog'>
   compact?: boolean
+  activeTag?: string
+  matchedSubposts?: CollectionEntry<'blog'>[]
 }
 
-const { entry, compact = false } = Astro.props
+const { entry, compact = false, activeTag, matchedSubposts = [] } = Astro.props
 const formattedDate = formatDate(entry.data.date)
 const readTime = await getCombinedReadingTime(entry.id)
 const authors = await parseAuthors(entry.data.authors)
@@ -103,8 +105,8 @@ const coverImage = getDisplayCoverImage(entry)
                 class={cn('bg-border w-px shrink-0', compact ? 'h-3' : 'h-4')}
               />
               <span class="flex items-center gap-1">
-                <Icon name="lucide:file-text" class="size-3" />
-                {subpostCount} subpost{subpostCount === 1 ? '' : 's'}
+                <Icon name="lucide:file-text" class="size-3" />含 {subpostCount}{' '}
+                篇子文
               </span>
             </>
           )
@@ -120,7 +122,37 @@ const coverImage = getDisplayCoverImage(entry)
             )}
           >
             {entry.data.tags.map((tag) => (
-              <TagBadge tag={tag} compact={compact} />
+              <TagBadge
+                tag={tag}
+                compact={compact}
+                active={tag === activeTag}
+              />
+            ))}
+          </div>
+        )
+      }
+
+      {
+        matchedSubposts.length > 0 && (
+          <div class="text-muted-foreground relative z-10 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span class="text-muted-foreground/75 inline-flex items-center gap-1">
+              <Icon name="lucide:file-text" class="size-3" />
+              <span>相关章节</span>
+            </span>
+            {matchedSubposts.map((sub, index) => (
+              <>
+                {index > 0 && (
+                  <span aria-hidden="true" class="text-border">
+                    /
+                  </span>
+                )}
+                <Link
+                  href={`/blog/${sub.id}`}
+                  class="text-foreground/80 hover:text-foreground decoration-border hover:decoration-foreground underline underline-offset-3"
+                >
+                  {sub.data.title}
+                </Link>
+              </>
             ))}
           </div>
         )

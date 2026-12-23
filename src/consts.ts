@@ -21,7 +21,8 @@ export const NAV_LINKS: SocialLink[] = [
   },
   {
     href: '/tags',
-    label: '标签',
+    label: '流觞',
+    icon: 'song-cup',
   },
   // {
   //   href: '/authors',
